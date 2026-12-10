@@ -1,3 +1,5 @@
+> **Research suspended (2026-12-10).** See [external scientific audit](AUDIT.md) for reproduced evidence, negative results, missing specialist baselines and evaluation gates. The material below is historical; it is not an active roadmap.
+
 # Project Shtuka — branch-free Sudoku research
 
 A native C17/GNU extension port of the digit-template compatibility complex. This is a research solver, not a claim of a polynomial-time algorithm for generalized Sudoku.
