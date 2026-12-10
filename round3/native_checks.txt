@@ -1,0 +1,35 @@
+25365 native capped count and witness comparisons passed
+mode 23 affine attempts 0 completions 0
+mode 54 affine attempts 0 completions 0
+mode 63 affine attempts 1033 completions 159
+mode 64 affine attempts 3438 completions 3438
+mode 70 affine attempts 0 completions 0
+mode 71 affine attempts 0 completions 0
+mode 72 affine attempts 0 completions 0
+mode 73 affine attempts 0 completions 0
+mode 74 affine attempts 0 completions 0
+mode 75 affine attempts 0 completions 0
+mode 76 affine attempts 0 completions 0
+mode 77 affine attempts 1033 completions 159
+mode 78 affine attempts 3438 completions 3438
+mode 79 affine attempts 1033 completions 159
+mode 80 affine attempts 953 completions 0
+mode 81 affine attempts 1742 completions 785
+mode 82 affine attempts 1033 completions 159
+mode 83 affine attempts 3438 completions 3438
+mode 84 affine attempts 1033 completions 159
+42 native capped count and witness comparisons passed
+mode 29 affine attempts 0 completions 0
+mode 54 affine attempts 0 completions 0
+mode 64 affine attempts 2 completions 2
+mode 70 affine attempts 0 completions 0
+mode 71 affine attempts 0 completions 0
+mode 72 affine attempts 0 completions 0
+mode 73 affine attempts 0 completions 0
+mode 74 affine attempts 0 completions 0
+mode 75 affine attempts 0 completions 0
+mode 76 affine attempts 0 completions 0
+mode 78 affine attempts 2 completions 2
+mode 80 affine attempts 0 completions 0
+mode 81 affine attempts 0 completions 0
+mode 83 affine attempts 2 completions 2

@@ -1,0 +1,6 @@
+*.o
+*.olean
+compare
+native_test
+native_san
+__pycache__/
