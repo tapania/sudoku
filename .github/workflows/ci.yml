@@ -37,3 +37,4 @@ jobs:
           lean -DwarningAsError=true Shtuka.lean
 
       - run: lean -DwarningAsError=true discovery/Discovery.lean
+      - run: lean -DwarningAsError=true discovery/FourResidual.lean

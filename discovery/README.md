@@ -49,3 +49,9 @@ On 26 nontrivial initial Sudoku graphs, frozen ablation: 2,401,401 initial pairs
 - Search a large independent T&E(3) corpus for 9x9 counterexamples (public dataset access was blocked in the local environment).
 - Discover conditional/fused quotient symmetries that survive odd-domain SAT cores. Measure exact compression and adversarial lower bounds.
 - Distinguish polynomial complexity in explicit template list size from the factorial growth of generalized Sudoku templates.
+
+## Structural completeness theorem (four residual digits)
+
+The exhaustive 4x4 finding has a direct mathematical explanation and does not require trusting the C enumerator. In every house there are exactly four residual cells. Three pairwise-disjoint one-per-house templates occupy exactly three of them; the complement is therefore a fourth one-per-house template. Since each template agrees with every clue, the complement automatically respects the fourth digit's clues. This applies to any collection of four-cell houses, including ordinary 4x4 Sudoku and any larger Sudoku with all but four digit placements fixed.
+
+For an initially clue-compatible disjoint pair, existence of a compatible template for just one of the two remaining digits is equivalent to extension to a complete solution. Hence a single frozen triangle-support pass gives the exact pair projections, including for nonunique and infeasible instances. Under uniqueness, every surviving pair is forced. No enumeration of joint full-board assignments is required. FourResidual.lean formalizes the cell-count, clue, completion, pair-projection and unique-pair theorems. Generalizing to m digits by using m-1 templates is immediate, but its enumeration complexity grows; no general 9x9 or polynomial-time result follows. A true solution is preserved under prior sound pruning, but the theorem is stated for original exact clue-filtered domains.
