@@ -1,0 +1,15 @@
+random exact subspace power checks 12000
+sharp power bound 1 nonzero types 1 stabilization 1
+sharp power bound 2 nonzero types 3 stabilization 2
+sharp power bound 3 nonzero types 7 stabilization 3
+sharp power bound 4 nonzero types 15 stabilization 4
+sharp power bound 5 nonzero types 31 stabilization 5
+sharp power bound 6 nonzero types 63 stabilization 6
+sharp power bound 7 nonzero types 127 stabilization 7
+sharp power bound 8 nonzero types 255 stabilization 8
+500 exact cached component checks
+cached unique triangles 8 old rank >= 2^8 width 1 cache misses 5 cache hits 151 power fusions 31 seconds 0.00294
+cached unique triangles 32 old rank >= 2^32 width 1 cache misses 5 cache hits 2539 power fusions 127 seconds 0.02104
+cached unique triangles 128 old rank >= 2^128 width 1 cache misses 5 cache hits 40891 power fusions 511 seconds 0.40882
+cached unique triangles 512 old rank >= 2^512 width 1 cache misses 5 cache hits 655099 power fusions 2047 seconds 15.66852
+billion identical independent spaces, rank 8 -> 255 seconds 0.002923

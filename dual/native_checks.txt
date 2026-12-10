@@ -1,0 +1,5 @@
+original 27 unique cases, seven modes match independent MRV
+te3 100 unique cases, seven modes match independent MRV
+edges reference counts [2, 4, 0, 1]
+many reference counts [36, 66, 1248]
+3360 native count and complete witness-list comparisons passed
