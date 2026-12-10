@@ -46,6 +46,31 @@ jobs:
           assert sum(int(x['jet_reject']) for x in a)==1
           assert sum(int(x['additional_jet_reject']) for x in a)==0
           PY
+      - run: |
+          make -C frobenius
+          python3 frobenius/frobenius.py
+          python3 frobenius/hidden_gaussian.py
+          frobenius/native puzzles.tsv descent > /tmp/frob-original.csv
+          frobenius/native discovery/te3.tsv descent > /tmp/frob-te3.csv
+          frobenius/native puzzles.tsv ablate > /tmp/frob-ablation.csv
+          cc -O1 -g -fsanitize=undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -I discovery frobenius/native.c -o /tmp/frob-ubsan
+          /tmp/frob-ubsan puzzles.tsv descent > /dev/null
+          cc -O3 -Wall -Wextra -Werror discovery/verify_unique.c -o /tmp/frob-unique
+          /tmp/frob-unique puzzles.tsv
+          python3 - <<'PY'
+          import csv
+          def read(p): return list(csv.DictReader(open(p)))
+          for data,n,solved in [('/tmp/frob-original.csv',27,1),('/tmp/frob-te3.csv',100,0)]:
+              a=read(data)
+              assert len(a)==n
+              assert sum(x['parity']=='1' for x in a)==solved
+              assert all(x['parity'] in ('1','-1') for x in a)
+          a=read('/tmp/frob-ablation.csv')
+          assert len(a)==26
+          assert sum(int(x['after_fused']) for x in a)==231908
+          assert sum(int(x['zero']) for x in a)==8776
+          assert sum(int(x['one']) for x in a)==7
+          PY
   lean:
     runs-on: ubuntu-latest
     steps:
@@ -62,3 +87,4 @@ jobs:
 
       - run: lean -DwarningAsError=true conductor/CutConductor.lean
       - run: lean -DwarningAsError=true conductor/Multiplicity.lean
+      - run: lean -DwarningAsError=true frobenius/Frobenius.lean
