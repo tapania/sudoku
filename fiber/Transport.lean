@@ -15,16 +15,22 @@ theorem radical_integral (l c : Bool) :
     sgn c + sgn (bx c l) = if l then 0 else 2 * sgn c := by
   cases l <;> cases c <;> decide
 
+def pow2 (n : Nat) : Int := Int.ofNat (2^n)
+
+theorem pow2_add (x y : Nat) : pow2 (x+y) = pow2 x * pow2 y := by
+  unfold pow2
+  rw [Nat.pow_add] <;> rfl
+
 -- Free block of rank 2p and nullity r gives the scalar 2^(p+r).
 -- This is the exact arithmetic pruning criterion d=2p+r >= 2k-1.
 theorem valuation_prune (p r k : Nat) (a : Int)
-    (h : 2*k ≤ 2*p+r+1) : ∃ t : Int, (2:Int)^(p+r)*a = (2:Int)^k*t := by
+    (h : 2*k ≤ 2*p+r+1) : ∃ t : Int, pow2 (p+r)*a = pow2 k*t := by
   have hk : k ≤ p+r := by omega
   have he : p+r = k+(p+r-k) := by omega
-  refine ⟨(2:Int)^(p+r-k)*a, ?_⟩
+  refine ⟨pow2 (p+r-k)*a, ?_⟩
   calc
-    (2:Int)^(p+r)*a = (2:Int)^(k+(p+r-k))*a := congrArg (fun n : Nat => (2:Int)^n*a) he
-    _ = (2:Int)^k*((2:Int)^(p+r-k)*a) := by rw [Int.pow_add, Int.mul_assoc]
+    pow2 (p+r)*a = pow2 (k+(p+r-k))*a := congrArg (fun n : Nat => pow2 n*a) he
+    _ = pow2 k*(pow2 (p+r-k)*a) := by rw [pow2_add, Int.mul_assoc]
 
 universe u
 variable {A : Type u}
