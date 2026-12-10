@@ -1,0 +1,5 @@
+conditional pair blocks 8 overlap 6817 0.009263554999961343 {'nodes': 107, 'rounds': 0, 'bestdrops': 4, 'line': 8, 'splits': 13, 'free': 7, 'maxcomponent': 15, 'pair': 28}
+conditional pair blocks 8 derived 6817 0.008402894999562704 {'nodes': 51, 'rounds': 0, 'bestdrops': 4, 'separator_choices': 1, 'derived': 1, 'splits': 2, 'free': 0, 'maxcomponent': 2, 'pair': 8, 'line': 8}
+conditional pair blocks 32 overlap 1853024483819137 0.2990313820000665 {'nodes': 1583, 'rounds': 0, 'bestdrops': 4, 'line': 32, 'splits': 61, 'free': 31, 'maxcomponent': 63, 'pair': 496}
+conditional pair blocks 32 derived 1853024483819137 0.07507585100029246 {'nodes': 195, 'rounds': 0, 'bestdrops': 4, 'separator_choices': 1, 'derived': 1, 'splits': 2, 'free': 0, 'maxcomponent': 2, 'pair': 32, 'line': 32}
+conditional pair blocks 128 derived 11790184577738583171521213143779439604141674966883272877308417 1.0103109140000015 {'nodes': 771, 'rounds': 0, 'bestdrops': 4, 'separator_choices': 1, 'derived': 1, 'splits': 2, 'free': 0, 'maxcomponent': 2, 'pair': 128, 'line': 128}
