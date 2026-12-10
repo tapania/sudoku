@@ -24,8 +24,8 @@ def count4 (cells : Fin 4 → Cell) (a : Cell → Bool) : Nat :=
 def OnePerHouse (houses : House → Fin 4 → Cell) (a : Cell → Bool) : Prop :=
   ∀ h, count4 (houses h) a = 1
 
-def Respects (clue : Cell → Option Digit4) (d : Digit4) (a : Cell → Bool) : Prop :=
-  ∀ p k, clue p = some k → a p = decide (k = d)
+def Respects (clue : Cell → Option Digit4) (digit : Digit4) (a : Cell → Bool) : Prop :=
+  ∀ p k, clue p = some k → a p = decide (k = digit)
 
 theorem local_partition (a b c : Bool)
     (hab : ¬ (a = true ∧ b = true))
