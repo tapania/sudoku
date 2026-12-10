@@ -71,6 +71,17 @@ jobs:
           assert sum(int(x['zero']) for x in a)==8776
           assert sum(int(x['one']) for x in a)==7
           PY
+      - run: |
+          cd completion
+          make bench
+          python3 check.py
+          python3 moments.py
+          python3 lift.py
+          python3 geometry.py
+          cc -O1 -g -fsanitize=undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -I ../discovery complete.c -o /tmp/complete-ubsan
+          /tmp/complete-ubsan edge_cases.tsv moments >/dev/null
+          /tmp/complete-ubsan ../puzzles.tsv frob >/dev/null
+          /tmp/complete-ubsan ../puzzles.tsv moments >/dev/null
   lean:
     runs-on: ubuntu-latest
     steps:
@@ -88,3 +99,4 @@ jobs:
       - run: lean -DwarningAsError=true conductor/CutConductor.lean
       - run: lean -DwarningAsError=true conductor/Multiplicity.lean
       - run: lean -DwarningAsError=true frobenius/Frobenius.lean
+      - run: lean -DwarningAsError=true completion/Completion.lean
