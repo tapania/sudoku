@@ -1,0 +1,11 @@
+depth 0 tree ('leaf', 1) train (42195311, 43170481, 36975849) validation (18301730, 19045886, 16694743) states CacheInfo(hits=0, misses=1, maxsize=None, currsize=1)
+depth 1 tree ('split', 5, 40, ('leaf', 3), ('leaf', 1)) train (41741078, 43170481, 36975849) validation (18228296, 19045886, 16694743) states CacheInfo(hits=0, misses=88, maxsize=None, currsize=88)
+depth 2 tree ('split', 0, 59, ('split', 5, 40, ('leaf', 3), ('leaf', 1)), ('split', 3, 30, ('leaf', 5), ('leaf', 3))) train (41137735, 43170481, 36975849) validation (18193506, 19045886, 16694743) states CacheInfo(hits=3308, misses=2811, maxsize=None, currsize=2811)
+selected 2 ('split', 0, 59, ('split', 5, 40, ('leaf', 3), ('leaf', 1)), ('split', 3, 30, ('leaf', 5), ('leaf', 3))) test (19239138, 19987073, 17327993) sizes 1703 786 818
+test 17clue 106 (487152, 477074, 467863)
+test controls 100 (141198, 146451, 139826)
+test hard11 133 (6547900, 6914113, 5857653)
+test magictour 365 (4402487, 4392053, 4029608)
+test original 6 (130471, 150831, 128516)
+test puzzles6_forum_hardest_1106 98 (7067822, 7446986, 6268057)
+test te3 10 (462108, 459565, 436470)

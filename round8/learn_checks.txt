@@ -1,0 +1,1 @@
+learning 1200 exhaustive solution-set comparisons passed; 478 SAT gains; 181 learned quadratic pivots

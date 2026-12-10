@@ -1,0 +1,10 @@
+'Meta.learn_guard' does not depend on any axioms
+'Meta.anchor_identity' does not depend on any axioms
+'Meta.homogeneous_anchor' does not depend on any axioms
+'Meta.left_cost' does not depend on any axioms
+'Meta.right_cost' does not depend on any axioms
+'Meta.anchor_cost' does not depend on any axioms
+'Meta.cached_guard' does not depend on any axioms
+'Meta.joint_cache' does not depend on any axioms
+'Meta.exact_cover' does not depend on any axioms
+replaying Meta with --fresh

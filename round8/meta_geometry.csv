@@ -1,0 +1,17 @@
+corpus,i,d,factors,kappa,seconds,status
+original,11,89,216,256,0.046363,defect_cap
+original,12,89,221,259,0.047044,defect_cap
+original,13,77,220,237,0.04787,defect_cap
+original,14,71,217,215,0.043779,defect_cap
+original,15,83,210,247,0.043545,defect_cap
+original,16,82,218,239,0.044312,defect_cap
+original,17,75,219,240,0.069769,defect_cap
+original,18,74,218,232,0.043192,defect_cap
+te3,0,41,133,130,0.015554,defect_cap
+te3,1,39,133,121,0.014859,defect_cap
+te3,2,35,126,116,0.013497,defect_cap
+te3,3,50,148,157,0.023108,defect_cap
+te3,4,53,148,165,0.022043,defect_cap
+te3,5,44,138,142,0.016464,defect_cap
+te3,6,42,133,131,0.016276,defect_cap
+te3,7,45,132,135,0.015273,defect_cap

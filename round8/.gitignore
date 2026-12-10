@@ -1,0 +1,12 @@
+*.o
+*.olean
+*.so
+__pycache__/
+profile
+eval
+generated.c
+heldout/
+symhold/
+profile.csv
+eval*.csv
+split.csv
