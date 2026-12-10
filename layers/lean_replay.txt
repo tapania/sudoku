@@ -1,0 +1,14 @@
+Lean (version 4.36.0-pre, x86_64-unknown-linux-gnu, FastBootstrap)
+'Layers.cap_add' depends on axioms: [propext]
+'Layers.cap_sum_transport' depends on axioms: [propext]
+'Layers.scaled_sum' depends on axioms: [propext]
+'Layers.weighted_hit' does not depend on any axioms
+'Layers.weighted_layer_bound' depends on axioms: [propext]
+'Layers.weighted_layers_bound' depends on axioms: [propext]
+'Layers.span_zero' does not depend on any axioms
+'Layers.layer_hit' depends on axioms: [propext]
+'Layers.layers_hit' depends on axioms: [propext]
+'Layers.positive_witness' depends on axioms: [propext]
+'Layers.saturated_layers' depends on axioms: [propext]
+replaying Layers with --fresh
+Independent replay: exit 0

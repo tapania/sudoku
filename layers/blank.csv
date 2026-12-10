@@ -1,0 +1,2 @@
+name,count,seconds,attempts,compatible,discarded,xorwords,enumsteps,peakdim,peakstates,peakbytes,ranksum,localrounds,localremoved,pairremoved,closure_skip,solution,witnesses
+blank,-1,0.429185748,94080,94080,1304,300000334,68630112,74088,19636,183111840,378,0,0,0,0,,

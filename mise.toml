@@ -29,3 +29,11 @@ run = "make -C sampler test"
 [tasks.sampler-proof]
 description = "Compile and independently replay new direct-term proofs"
 run = "make -C sampler proof"
+
+[tasks.layers-test]
+description = "Run local layered-representative solver and oracle tests"
+run = "make -C layers test"
+
+[tasks.layers-proof]
+description = "Compile and independently replay layered-representative proofs"
+run = "make -C layers proof"
