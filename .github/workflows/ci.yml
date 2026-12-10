@@ -82,6 +82,12 @@ jobs:
           /tmp/complete-ubsan edge_cases.tsv moments >/dev/null
           /tmp/complete-ubsan ../puzzles.tsv frob >/dev/null
           /tmp/complete-ubsan ../puzzles.tsv moments >/dev/null
+      - run: |
+          cd sharing
+          make test
+          cc -O1 -g -fsanitize=undefined -fno-sanitize-recover=all -Wall -Wextra -Werror shared.c -o /tmp/shared-ubsan
+          /tmp/shared-ubsan ../puzzles.tsv and >/dev/null
+          /tmp/shared-ubsan edges.tsv and >/dev/null
   lean:
     runs-on: ubuntu-latest
     steps:
@@ -100,3 +106,4 @@ jobs:
       - run: lean -DwarningAsError=true conductor/Multiplicity.lean
       - run: lean -DwarningAsError=true frobenius/Frobenius.lean
       - run: lean -DwarningAsError=true completion/Completion.lean
+      - run: lean -DwarningAsError=true sharing/Sharing.lean
