@@ -1,0 +1,24 @@
+original 27 unique corpus witnesses
+te3 100 unique corpus witnesses
+edge_samples.csv 483 verified samples of 800
+edge_samples8.csv 600 verified samples of 800
+many_samples.csv 60 verified samples of 60
+tree_many.csv 563 verified samples of 600
+random signed graphs 1200 moment comparisons; sign-frustrated ordered pairs 4128
+exact finite resampling laws 200 max observed TV 0.17676767676767677
+blank4 obs [] count 288 relative_var 2.9849537 components {0: 288, 1: 44160, 2: 23232, 3: 11904, 4: 3360} frustrated 0
+blank4 obs [0] count 288 relative_var 1.30324074 components {0: 288, 1: 44160, 2: 23232, 3: 11904, 4: 3360} frustrated 0
+blank4 obs [0, 1] count 288 relative_var 0.59722222 components {0: 288, 1: 44160, 2: 23232, 3: 11904, 4: 3360} frustrated 0
+two obs [] count 2 relative_var 0.5 components {0: 2, 1: 2} frustrated 0
+two obs [0] count 2 relative_var 0.0 components {0: 2, 1: 2} frustrated 0
+two obs [0, 1] count 2 relative_var 0.0 components {0: 2, 1: 2} frustrated 0
+four obs [] count 4 relative_var 1.25 components {0: 4, 1: 8, 2: 4} frustrated 0
+four obs [0] count 4 relative_var 0.5 components {0: 4, 1: 8, 2: 4} frustrated 0
+four obs [0, 1] count 4 relative_var 0.5 components {0: 4, 1: 8, 2: 4} frustrated 0
+many36 obs [] count 36 relative_var 1.32407407 components {0: 36, 1: 1032, 2: 228} frustrated 0
+many36 obs [0] count 36 relative_var 0.37037037 components {0: 36, 1: 1032, 2: 228} frustrated 0
+many36 obs [0, 1] count 36 relative_var 0.14814815 components {0: 36, 1: 1032, 2: 228} frustrated 0
+many66 obs [] count 66 relative_var 1.30991736 components {0: 66, 1: 3678, 2: 564, 3: 48} frustrated 0
+many66 obs [0] count 66 relative_var 0.3415978 components {0: 66, 1: 3678, 2: 564, 3: 48} frustrated 0
+many66 obs [0, 1] count 66 relative_var 0.12121212 components {0: 66, 1: 3678, 2: 564, 3: 48} frustrated 0
+native exact conditional amplitude vectors 48 individual entries 328 passed

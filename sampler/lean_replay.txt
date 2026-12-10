@@ -1,0 +1,14 @@
+Lean (version 4.36.0-pre, x86_64-unknown-linux-gnu, FastBootstrap)
+'OracleGeometry.odd_integral' does not depend on any axioms
+'OracleGeometry.edge_exchange' does not depend on any axioms
+'OracleGeometry.rigid_equal' does not depend on any axioms
+'OracleGeometry.exchange_global' does not depend on any axioms
+'OracleGeometry.component_const' does not depend on any axioms
+'OracleGeometry.global_components' does not depend on any axioms
+'OracleGeometry.observed_pins' does not depend on any axioms
+'OracleGeometry.envelope_sound' does not depend on any axioms
+'OracleGeometry.envelope_disjoint' does not depend on any axioms
+'OracleGeometry.sign_cancel' does not depend on any axioms
+'OracleGeometry.sign_positive' does not depend on any axioms
+'OracleGeometry.nonzero_support' does not depend on any axioms
+replaying OracleGeometry with --fresh

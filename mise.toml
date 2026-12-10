@@ -21,3 +21,11 @@ run = "make -C frontier test"
 [tasks.native-frontier-test]
 description = "Run local native box and phase-oracle tests"
 run = "make -C native_frontier test"
+
+[tasks.sampler-test]
+description = "Run native phase and tree-envelope sampler tests locally"
+run = "make -C sampler test"
+
+[tasks.sampler-proof]
+description = "Compile and independently replay new direct-term proofs"
+run = "make -C sampler proof"
