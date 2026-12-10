@@ -1,0 +1,8 @@
+/* Optional sound template pair filtering, exported as cell candidate masks. */
+#define main prior_main
+#include "fusion_solver.c"
+#undef main
+int main(int argc,char**argv){if(argc!=2&&(argc!=3||strcmp(argv[2],"path1")))return 2;gen(0,0,0,0);FILE*f=fopen(argv[1],"r");if(!f)return 2;char line[512];while(fgets(line,sizeof line,f)){char*p=strchr(line,'\t');if(!p)return 2;*p++=0;p[strcspn(p,"\r\n")]=0;if(strlen(p)!=81||strspn(p,".0123456789")!=81)return 2;State s={0};Mask clues[9]={0},used=0;for(int c=0;c<81;c++)if(p[c]>='1'&&p[c]<='9'){Mask t=(Mask)1<<c;clues[p[c]-'1']|=t;used|=t;}
+for(int i=0;i<9;i++){s.t[i]=malloc(NT*sizeof(Mask));if(!s.t[i])return 2;for(int j=0;j<nt;j++)if((templates[j]&used)==clues[i])s.t[i][s.n[i]++]=templates[j];}
+int ok=1,sweep=argc==3;for(;;){if(!unary(&s)){ok=0;break;}if(!build(&s)){free_rel(&s);break;}if(sweep){sweep=0;for(int i=0;i<9;i++)for(int j=i+1;j<9;j++)for(int a=0;a<s.n[i];a++){Word*p=row(&s,i,j,a);for(int w=0;w<s.w[j];w++){Word z=p[w];while(z){int bit=__builtin_ctzll(z),b=64*w+bit;z&=z-1;if(!supported(&s,i,j,a,b,1)){p[w]&=~(1ULL<<bit);row(&s,j,i,b)[a/64]&=~(1ULL<<(a%64));}}}}}int changed=0;for(int i=0;i<9;i++){int n=0;for(int a=0;a<s.n[i];a++){int yes=1;for(int j=0;j<9;j++)if(i!=j&&!has(row(&s,i,j,a),s.w[j])){yes=0;break;}if(yes)s.t[i][n++]=s.t[i][a];}changed|=n!=s.n[i];s.n[i]=n;}free_rel(&s);if(!changed)break;}
+int D[81]={0};if(ok)for(int i=0;i<9;i++)for(int j=0;j<s.n[i];j++){Mask t=s.t[i][j];while(t){int c=hi(t);t^=(Mask)1<<c;D[c]|=1<<i;}}printf("%s\t%s",line,p);for(int c=0;c<81;c++)printf("\t%d",D[c]);puts("");for(int i=0;i<9;i++)free(s.t[i]);}fclose(f);return 0;}
