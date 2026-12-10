@@ -1,0 +1,7 @@
+'FiberGlue.condition_product' does not depend on any axioms
+'FiberGlue.glue_binary' does not depend on any axioms
+'FiberGlue.glue_failed' does not depend on any axioms
+'FiberGlue.glue_cover' does not depend on any axioms
+'FiberGlue.glue_two_covers' does not depend on any axioms
+'FiberGlue.sum_zero' does not depend on any axioms
+replaying FiberGlue with --fresh
