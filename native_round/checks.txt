@@ -1,0 +1,23 @@
+3000 exact template contraction comparisons (2266 feasible, 734 infeasible) passed
+23149 native capped count and witness comparisons passed
+mode 41 affine attempts 0 completions 0
+mode 44 affine attempts 0 completions 0
+mode 45 affine attempts 0 completions 0
+mode 46 affine attempts 0 completions 0
+mode 54 affine attempts 0 completions 0
+mode 63 affine attempts 2559 completions 1181
+mode 64 affine attempts 3724 completions 3724
+9 native capped count and witness comparisons passed
+mode 29 affine attempts 0 completions 0
+mode 54 affine attempts 0 completions 0
+mode 64 affine attempts 2 completions 2
+ASan+UBSan:
+3199 native capped count and witness comparisons passed
+mode 41 affine attempts 0 completions 0
+mode 44 affine attempts 0 completions 0
+mode 45 affine attempts 0 completions 0
+mode 46 affine attempts 0 completions 0
+mode 54 affine attempts 0 completions 0
+mode 63 affine attempts 155 completions 142
+mode 64 affine attempts 128 completions 128
+3000 exact template contraction comparisons (2266 feasible, 734 infeasible) passed
