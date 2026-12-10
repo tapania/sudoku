@@ -1,0 +1,4 @@
+*.so
+*.olean
+__pycache__/
+gauss_san

@@ -1,0 +1,26 @@
+python3 theta.py
+packet normalization 1500; marginal/Walsh 1269 nonzero packets; 4000 exact count comparisons; 400 signed compaction; merges 4029 seconds 2.454
+python3 separator.py
+separator: 2000 exhaustive comparisons, max boundary 9 merges 2146 seconds 1.949
+python3 rectangles.py
+rectangle lift: 1000 exhaustive comparisons, edges 12386 largest rectangle 13 seconds 1.367
+python3 colon.py
+colon lift: 500 exact count and double-annihilator tests, largest rank gain 22 total rectangle rank 1207 seconds 0.563
+python3 rect_glue.py
+rectangle quadratic gluing: 500 exhaustive transformed-count/witness tests; SAT gains 177 seconds 0.267
+python3 arithmetic.py
+arithmetic: 1200 punctured and 800 quadratic modular counts; all Gauss sums checked; pruned 3386 424 seconds 0.546
+python3 native_gauss.py
+native Gauss: 3000 differential checks 3.448 seconds
+400 dense 64-bit phases: python 1.962618 C with encoding 0.091606 speedup 21.425
+python3 gauss3.py
+ternary Gauss: 600 exact cyclotomic differential comparisons 0.322 seconds
+python3 crossing_bridge.py
+crossing local spectrum 512 entries; random weighted exact comparisons 80 limits 0 seconds 0.459
+crossing ring 4 packet seconds 0.013537 reference transfer seconds 0.003754 peak 41 boundary 6 work 5440 table nodes 1 coefficient0 -15616
+crossing ring 8 packet seconds 0.035671 reference transfer seconds 0.009062 peak 41 boundary 6 work 14784 table nodes 3 coefficient0 121831424
+crossing ring 16 packet seconds 0.089004 reference transfer seconds 0.02503 peak 41 boundary 6 work 33472 table nodes 7 coefficient0 1471709198680064
+crossing ring 32 packet seconds 0.199676 reference transfer seconds 0.077514 peak 41 boundary 6 work 70848 table nodes 15 coefficient0 -41631528109305160577031602176
+crossing ring 64 packet seconds 0.458239 reference transfer seconds 0.277162 peak 41 boundary 6 work 145600 table nodes 31 coefficient0 -11763357283777602536478911758824772589894375513631244681216
+python3 certificate.py hidden64_certificate.json
+independent certificate rank 1024 count 8589934591 witness 0 seconds 0.717055

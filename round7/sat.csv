@@ -1,0 +1,73 @@
+kind,seed_index,d,clauses,reference,reference_seconds,mode,result,count,seconds,peak,boundary,work
+cnf,0,12,24,155,0.000415,cycle,rank_cap,,0.001265,,13,
+cnf,0,12,24,155,0.000415,packets,packet cap,,0.025711,187,7,2371
+cnf,0,12,24,155,0.000415,packets_table,exact,155,0.017133,35,7,12705
+xnf,0,12,24,155,0.000415,cycle,rank_cap,,0.001087,,13,
+xnf,0,12,24,155,0.000415,packets,packet cap,,0.026844,187,7,2371
+xnf,0,12,24,155,0.000415,packets_table,exact,155,0.016416,35,7,12705
+cnf,1,16,32,1484,0.044967,cycle,rank_cap,,0.002226,,23,
+cnf,1,16,32,1484,0.044967,packets,packet cap,,0.030578,314,13,1516
+cnf,1,16,32,1484,0.044967,packets_table,packet cap,,0.029691,314,13,1516
+xnf,1,16,32,1484,0.044967,cycle,rank_cap,,0.001839,,23,
+xnf,1,16,32,1484,0.044967,packets,packet cap,,0.028489,314,13,1516
+xnf,1,16,32,1484,0.044967,packets_table,packet cap,,0.033338,314,13,1516
+cnf,2,20,40,5363,0.005596,cycle,rank_cap,,0.002839,,36,
+cnf,2,20,40,5363,0.005596,packets,packet cap,,0.011511,140,13,642
+cnf,2,20,40,5363,0.005596,packets_table,packet cap,,0.022672,140,13,5043
+xnf,2,20,40,5363,0.005596,cycle,rank_cap,,0.00287,,36,
+xnf,2,20,40,5363,0.005596,packets,packet cap,,0.010332,140,13,642
+xnf,2,20,40,5363,0.005596,packets_table,packet cap,,0.021056,140,13,5043
+cnf,3,12,24,151,0.00054,cycle,rank_cap,,0.001132,,12,
+cnf,3,12,24,151,0.00054,packets,packet cap,,0.033487,257,8,1952
+cnf,3,12,24,151,0.00054,packets_table,exact,151,0.018425,45,8,21324
+xnf,3,12,24,151,0.00054,cycle,rank_cap,,0.001097,,12,
+xnf,3,12,24,151,0.00054,packets,packet cap,,0.030238,257,8,1952
+xnf,3,12,24,151,0.00054,packets_table,exact,151,0.017963,45,8,21324
+cnf,4,16,32,1087,0.001777,cycle,rank_cap,,0.001907,,22,
+cnf,4,16,32,1087,0.001777,packets,packet cap,,0.021362,247,11,959
+cnf,4,16,32,1087,0.001777,packets_table,packet cap,,0.021255,247,11,959
+xnf,4,16,32,1087,0.001777,cycle,rank_cap,,0.001789,,22,
+xnf,4,16,32,1087,0.001777,packets,packet cap,,0.019539,247,11,959
+xnf,4,16,32,1087,0.001777,packets_table,packet cap,,0.019803,247,11,959
+cnf,5,20,40,5106,0.022131,cycle,rank_cap,,0.007109,,32,
+cnf,5,20,40,5106,0.022131,packets,packet cap,,0.047161,1096,13,3949
+cnf,5,20,40,5106,0.022131,packets_table,packet cap,,0.050274,443,13,9948
+xnf,5,20,40,5106,0.022131,cycle,rank_cap,,0.002697,,32,
+xnf,5,20,40,5106,0.022131,packets,packet cap,,0.046676,1096,13,3949
+xnf,5,20,40,5106,0.022131,packets_table,packet cap,,0.049774,443,13,9948
+cnf,6,12,48,6,0.000493,cycle,rank_cap,,0.003436,,32,
+cnf,6,12,48,6,0.000493,packets,packet cap,,0.041869,222,10,2586
+cnf,6,12,48,6,0.000493,packets_table,table work,,0.084266,127,12,190886
+xnf,6,12,48,6,0.000493,cycle,rank_cap,,0.003555,,32,
+xnf,6,12,48,6,0.000493,packets,packet cap,,0.040668,222,10,2586
+xnf,6,12,48,6,0.000493,packets_table,table work,,0.082371,127,12,190886
+cnf,7,16,64,53,0.001519,cycle,rank_cap,,0.006913,,46,
+cnf,7,16,64,53,0.001519,packets,product work,,0.021853,112,13,10291
+cnf,7,16,64,53,0.001519,packets_table,packet cap,,0.071017,170,13,48602
+xnf,7,16,64,53,0.001519,cycle,rank_cap,,0.006777,,46,
+xnf,7,16,64,53,0.001519,packets,product work,,0.026061,112,13,10291
+xnf,7,16,64,53,0.001519,packets_table,packet cap,,0.074183,170,13,48602
+cnf,8,20,80,0,0.003294,cycle,rank_cap,,0.011291,,63,
+cnf,8,20,80,0,0.003294,packets,packet cap,,0.048613,344,16,1823
+cnf,8,20,80,0,0.003294,packets_table,packet cap,,0.045811,344,16,1823
+xnf,8,20,80,0,0.003294,cycle,rank_cap,,0.009658,,63,
+xnf,8,20,80,0,0.003294,packets,packet cap,,0.043399,344,16,1823
+xnf,8,20,80,0,0.003294,packets_table,packet cap,,0.046648,344,16,1823
+cnf,9,12,48,4,0.000498,cycle,rank_cap,,0.003966,,32,
+cnf,9,12,48,4,0.000498,packets,packet cap,,0.044734,323,10,1844
+cnf,9,12,48,4,0.000498,packets_table,packet cap,,0.07875,298,11,36951
+xnf,9,12,48,4,0.000498,cycle,rank_cap,,0.003995,,32,
+xnf,9,12,48,4,0.000498,packets,packet cap,,0.039459,323,10,1844
+xnf,9,12,48,4,0.000498,packets_table,packet cap,,0.08025,298,11,36951
+cnf,10,16,64,2,0.002426,cycle,rank_cap,,0.006303,,48,
+cnf,10,16,64,2,0.002426,packets,packet cap,,0.013996,153,13,801
+cnf,10,16,64,2,0.002426,packets_table,packet cap,,0.014029,153,13,801
+xnf,10,16,64,2,0.002426,cycle,rank_cap,,0.006236,,48,
+xnf,10,16,64,2,0.002426,packets,packet cap,,0.014621,153,13,801
+xnf,10,16,64,2,0.002426,packets_table,packet cap,,0.01429,153,13,801
+cnf,11,20,80,55,0.006384,cycle,rank_cap,,0.009975,,62,
+cnf,11,20,80,55,0.006384,packets,packet cap,,0.046081,578,16,3026
+cnf,11,20,80,55,0.006384,packets_table,packet cap,,0.047057,578,16,3026
+xnf,11,20,80,55,0.006384,cycle,rank_cap,,0.010063,,62,
+xnf,11,20,80,55,0.006384,packets,packet cap,,0.047708,578,16,3026
+xnf,11,20,80,55,0.006384,packets_table,packet cap,,0.046592,578,16,3026

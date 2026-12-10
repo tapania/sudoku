@@ -1,0 +1,49 @@
+corpus,i,d,mode,result,d_after,seconds,probes,covered,max_gain,walsh_trials,walsh_applied
+original,1,52,rectangle_glue,residual,52,0.049293,2,22,13,0,0
+original,1,52,prior_pair,exact,0,0.109425,28,0,0,0,0
+original,1,52,holographic,packet cap,52,0.069257,0,0,0,0,0
+original,2,36,rectangle_glue,exact,0,0.024091,1,32,11,0,0
+original,2,36,prior_pair,exact,0,0.018219,1,0,0,0,0
+original,2,36,holographic,packet cap,36,0.208414,0,0,0,1,0
+original,11,89,rectangle_glue,residual,87,0.296591,6,96,19,0,0
+original,11,89,prior_pair,exact,0,2.787906,2461,0,0,0,0
+original,11,89,holographic,packet cap,89,0.120128,0,0,0,0,0
+original,12,89,rectangle_glue,residual,89,0.163951,4,42,20,0,0
+original,12,89,prior_pair,exact,0,6.646072,4094,0,0,0,0
+original,12,89,holographic,packet cap,89,0.071976,0,0,0,0,0
+original,13,77,rectangle_glue,residual,77,0.112021,4,37,15,0,0
+original,13,77,prior_pair,exact,0,5.434902,6331,0,0,0,0
+original,13,77,holographic,packet cap,77,0.143184,0,0,0,0,0
+original,14,71,rectangle_glue,residual,71,0.107266,5,47,15,0,0
+original,14,71,prior_pair,exact,0,1.464934,1258,0,0,0,0
+original,14,71,holographic,packet cap,71,0.17342,0,0,0,0,0
+original,15,83,rectangle_glue,residual,83,0.120593,4,48,19,0,0
+original,15,83,prior_pair,exact,0,2.769406,1925,0,0,0,0
+original,15,83,holographic,packet cap,83,0.105107,0,0,0,0,0
+original,16,82,rectangle_glue,residual,82,0.12244,3,40,24,0,0
+original,16,82,prior_pair,exact,0,0.943265,258,0,0,0,0
+original,16,82,holographic,product work,82,0.124578,0,0,0,0,0
+te3,0,41,rectangle_glue,residual,19,0.097989,9,177,19,0,0
+te3,0,41,prior_pair,exact,0,0.080875,31,0,0,0,0
+te3,0,41,holographic,packet cap,41,0.107429,0,0,0,0,0
+te3,1,39,rectangle_glue,residual,34,0.061465,8,128,21,0,0
+te3,1,39,prior_pair,exact,0,0.073562,63,0,0,0,0
+te3,1,39,holographic,packet cap,39,0.067509,0,0,0,0,0
+te3,2,35,rectangle_glue,residual,28,0.065932,10,165,21,0,0
+te3,2,35,prior_pair,exact,0,0.04811,43,0,0,0,0
+te3,2,35,holographic,packet cap,35,0.04716,0,0,0,0,0
+te3,3,50,rectangle_glue,residual,44,0.134129,13,151,15,0,0
+te3,3,50,prior_pair,exact,0,0.068495,27,0,0,0,0
+te3,3,50,holographic,packet cap,50,0.095953,0,0,0,0,0
+te3,4,53,rectangle_glue,residual,37,0.169152,7,166,14,0,0
+te3,4,53,prior_pair,exact,0,0.124559,117,0,0,0,0
+te3,4,53,holographic,packet cap,53,0.077563,0,0,0,0,0
+te3,5,44,rectangle_glue,residual,31,0.067963,7,97,14,0,0
+te3,5,44,prior_pair,exact,0,0.071486,66,0,0,0,0
+te3,5,44,holographic,packet cap,44,0.09012,0,0,0,1,0
+te3,6,42,rectangle_glue,residual,40,0.061433,8,104,18,0,0
+te3,6,42,prior_pair,exact,0,0.095945,44,0,0,0,0
+te3,6,42,holographic,packet cap,42,0.098259,0,0,0,0,0
+te3,7,45,rectangle_glue,residual,43,0.050605,7,79,20,0,0
+te3,7,45,prior_pair,exact,0,0.052721,29,0,0,0,0
+te3,7,45,holographic,packet cap,45,0.112915,0,0,0,0,0

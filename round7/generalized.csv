@@ -1,0 +1,35 @@
+side,i,d,mode,result,exact_count,seconds,peak,boundary,work,rectangles,max_area,walsh_applied
+16,0,89,preprocess,ok,,0.061024,,,,,,
+16,0,89,rect_holo,packet cap,,0.245533,401,89,1508,225,21,0
+16,1,106,preprocess,ok,,0.217496,,,,,,
+16,1,106,rect_holo,packet cap,,0.236187,132,105,761,256,23,0
+16,2,5,preprocess,ok,,0.004372,,,,,,
+16,2,5,rect_holo,exact,10,0.006574,4,5,36,6,7,0
+16,3,6,preprocess,ok,,0.005356,,,,,,
+16,3,6,rect_holo,exact,24,0.004723,4,4,24,6,4,0
+16,4,176,preprocess,ok,,0.131594,,,,,,
+16,4,176,rect_holo,packet cap,,0.199163,244,175,766,378,25,0
+16,5,167,preprocess,ok,,0.129211,,,,,,
+16,5,167,rect_holo,packet cap,,0.443606,648,165,2422,364,29,0
+16,6,1,preprocess,ok,,0.003341,,,,,,
+16,6,1,rect_holo,exact,2,0.000266,0,0,0,0,0,0
+16,7,2,preprocess,ok,,0.003012,,,,,,
+16,7,2,rect_holo,exact,3,0.000788,2,2,4,2,2,0
+16,8,1,preprocess,ok,,0.004787,,,,,,
+16,8,1,rect_holo,exact,2,0.000243,0,0,0,0,0,0
+16,9,16,preprocess,ok,,0.007943,,,,,,
+16,9,16,rect_holo,exact,392,0.306376,26,14,584,29,13,0
+16,10,5,preprocess,ok,,0.004259,,,,,,
+16,10,5,rect_holo,exact,12,0.003525,4,4,20,5,3,0
+16,11,5,preprocess,ok,,0.004448,,,,,,
+16,11,5,rect_holo,exact,16,0.002859,2,3,12,4,4,0
+25,0,737,preprocess,ok,,1.428046,,,,,,
+25,0,737,rect_holo,packet cap,,1.419813,384,735,864,1399,36,0
+25,1,401,preprocess,ok,,1.316326,,,,,,
+25,1,401,rect_holo,packet cap,,0.864204,360,401,1322,857,38,0
+25,2,2,preprocess,ok,,0.010376,,,,,,
+25,2,2,rect_holo,exact,4,0.000602,0,0,0,0,0,0
+25,3,13,preprocess,ok,,0.014049,,,,,,
+25,3,13,rect_holo,exact,162,0.076116,6,7,131,22,10,0
+25,4,836,preprocess,ok,,1.892306,,,,,,
+25,4,836,rect_holo,packet cap,,1.766281,360,835,1172,1560,40,0

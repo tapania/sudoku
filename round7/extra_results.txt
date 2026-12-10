@@ -1,0 +1,10 @@
+wide boundary 64 count 4294967296 peak 3 boundary 64 products 9 seconds 0.00582
+wide boundary 128 count 18446744073709551616 peak 3 boundary 128 products 9 seconds 0.023726
+wide boundary 256 count 340282366920938463463374607431768211456 peak 3 boundary 256 products 9 seconds 0.098417
+modular family d=94 m=32 exact count from prior tree 286571612267372995688547023 kappa 0
+precision 1 residue 1 leaves 1 nodes 65 seconds 0.000817 full subsets 4294967296
+precision 4 residue 15 leaves 33 nodes 1057 seconds 0.003512 full subsets 4294967296
+precision 8 residue 207 leaves 1023 nodes 20779 seconds 0.053191 full subsets 4294967296
+nontrivial arithmetic UNSAT certificate seed trial 0 upper 18 modulus 32 residue 0 leaves 303 nodes 833 flats [[2, 5], [8, 33], [17, 2], [16, 9], [16, 5], [2, 8], [3, 8], [64, 33], [2, 4], [9, 17], [64, 33], [33, 16]]
+holographic True 500 same-tree comparisons {'applied': 0, 'transforms': 0, 'trials': 2451, 'less_work': 0, 'more_work': 0} raw products 52357 52357 sum peaks [9220, 9220] seconds 5.173
+holographic weight 500 same-tree comparisons {'applied': 322, 'transforms': 692, 'trials': 2424, 'less_work': 2, 'more_work': 3} raw products 52357 52370 sum peaks [9220, 13283] seconds 5.844
