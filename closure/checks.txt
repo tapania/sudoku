@@ -1,0 +1,21 @@
+matching vs enumeration 1400
+gate q 2 single-edge deletions checked 3 true rank 1, every deletion rank 2
+gate q 3 single-edge deletions checked 6 true rank 1, every deletion rank 2
+gate q 4 single-edge deletions checked 10 true rank 1, every deletion rank 2
+gate q 5 single-edge deletions checked 15 true rank 1, every deletion rank 2
+gate q 6 single-edge deletions checked 21 true rank 1, every deletion rank 2
+baseline 1 rank 2 peak candidates 3 seconds 0.000209
+baseline 2 rank 4 peak candidates 6 seconds 0.000616
+baseline 4 rank 16 peak candidates 24 seconds 0.002966
+baseline 6 rank 64 peak candidates 96 seconds 0.013654
+baseline 8 rank 256 peak candidates 384 seconds 0.083824
+baseline 10 rank 1024 peak candidates 1536 seconds 0.822669
+Hall 1 rank 1 peak candidates 2 seconds 0.000189
+Hall 2 rank 1 peak candidates 2 seconds 0.000518
+Hall 4 rank 1 peak candidates 2 seconds 0.00298
+Hall 8 rank 1 peak candidates 2 seconds 0.009887
+Hall 16 rank 1 peak candidates 2 seconds 0.037907
+Hall 32 rank 1 peak candidates 2 seconds 0.144127
+Hall 64 rank 1 peak candidates 2 seconds 0.565922
+Hall 128 rank 1 peak candidates 2 seconds 2.64649
+random capped list-color comparisons 900
