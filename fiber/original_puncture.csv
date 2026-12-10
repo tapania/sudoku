@@ -1,0 +1,28 @@
+name,status,seconds,nodes,splits,punctures,gauss,valuation_prunes,hits
+Norvig hardest 1,OK,0.129620,55,22,5,1,1,0
+Norvig hardest 2,LIMIT,0.430061,251,116,13,2,1,1
+Norvig hardest 3,LIMIT,0.319936,251,95,33,7,4,8
+Norvig hardest 4,OK,0.011442,11,4,1,1,0,0
+Norvig hardest 5,OK,0.000046,1,0,0,1,0,0
+Norvig hardest 7,OK,0.074426,45,13,9,3,4,0
+Norvig hardest 8,OK,0.007461,13,5,1,1,0,0
+Norvig hardest 9,OK,0.000788,1,0,0,1,0,0
+Norvig hardest 10,OK,0.047758,51,24,1,1,0,0
+Norvig hardest 11,LIMIT,0.354945,251,100,27,2,0,0
+AI Escargot,LIMIT,0.323983,251,94,33,1,2,0
+Everest (Inkala 2012),LIMIT,0.893573,251,123,7,0,0,0
+Platinum Blonde,LIMIT,0.891771,251,102,28,0,0,0
+Golden Nugget,LIMIT,0.602042,251,117,12,0,0,0
+Red Dwarf,LIMIT,0.437149,251,110,18,0,1,0
+coly013,LIMIT,0.570929,251,115,14,0,0,0
+tarx0134,LIMIT,0.815194,251,117,13,0,0,0
+Second flush,LIMIT,0.458659,251,106,23,0,4,0
+SE 11.7 forum example,LIMIT,0.450275,251,124,8,0,0,0
+SE 10.4 forum example,LIMIT,0.196100,251,112,17,2,2,3
+Tridagon example 1,LIMIT,0.190613,251,111,21,0,0,0
+Tridagon example 2,LIMIT,0.222720,251,111,19,0,2,1
+Norvig top95 1,LIMIT,1.020465,251,94,34,2,7,0
+Norvig top95 2,LIMIT,2.211526,251,113,17,0,0,0
+Norvig top95 3,LIMIT,1.397451,251,118,13,0,1,1
+Norvig top95 4,LIMIT,8.794616,251,126,10,0,0,0
+Norvig top95 5,LIMIT,2.210514,251,127,7,0,0,0

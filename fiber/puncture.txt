@@ -1,0 +1,1 @@
+6400 signed/residue oracle tests matched enumeration; counters {'nodes': 55000, 'contradictions': 2228, 'splits': 11532, 'gauss': 22517, 'integrated_dim': 29365, 'punctures': 12768, 'valuation_prunes': 5223, 'hits': 732}

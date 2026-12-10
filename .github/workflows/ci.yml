@@ -93,6 +93,15 @@ jobs:
           python3 gaussian.py
           python3 sudoku_gaussian.py ../puzzles.tsv ../results/mrv.csv
       - run: python3 oracle/oracle.py
+      - run: |
+          python3 fiber/fiber.py
+          python3 fiber/transport.py
+          python3 fiber/puncture.py
+          python3 fiber/phase_residue.py
+          cc -O3 -march=native -Wall -Wextra -Werror fiber/modoracle.c -o /tmp/modoracle
+          /tmp/modoracle
+          cc -O1 -g -fsanitize=undefined -fno-sanitize-recover=all -Wall -Wextra -Werror fiber/modoracle.c -o /tmp/modoracle-ubsan
+          /tmp/modoracle-ubsan
   lean:
     runs-on: ubuntu-latest
     steps:
@@ -114,3 +123,6 @@ jobs:
       - run: lean -DwarningAsError=true sharing/Sharing.lean
       - run: lean -DwarningAsError=true sharing/Gaussian.lean
       - run: lean -DwarningAsError=true oracle/Oracle.lean
+      - run: |
+          lean -o completion/Completion.olean completion/Completion.lean
+          LEAN_PATH=completion lean -DwarningAsError=true fiber/Transport.lean

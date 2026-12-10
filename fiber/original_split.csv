@@ -1,0 +1,28 @@
+name,status,seconds,nodes,splits,punctures,gauss,valuation_prunes,hits
+Norvig hardest 1,OK,0.124679,39,19,0,1,0,0
+Norvig hardest 2,LIMIT,0.444038,251,128,0,1,0,0
+Norvig hardest 3,OK,0.238902,159,79,0,1,0,0
+Norvig hardest 4,OK,0.011088,7,3,0,1,0,0
+Norvig hardest 5,OK,0.000047,1,0,0,1,0,0
+Norvig hardest 7,OK,0.010747,11,5,0,1,0,0
+Norvig hardest 8,OK,0.005251,9,4,0,1,0,0
+Norvig hardest 9,OK,0.000815,1,0,0,1,0,0
+Norvig hardest 10,OK,0.047831,51,25,0,1,0,0
+Norvig hardest 11,LIMIT,0.512787,251,127,0,1,0,0
+AI Escargot,LIMIT,0.360125,251,126,0,1,0,0
+Everest (Inkala 2012),LIMIT,0.884497,251,129,0,0,0,0
+Platinum Blonde,LIMIT,0.917974,251,132,0,0,0,0
+Golden Nugget,LIMIT,0.672887,251,131,0,0,0,0
+Red Dwarf,LIMIT,0.444282,251,128,0,0,0,0
+coly013,LIMIT,0.694599,251,128,0,0,0,0
+tarx0134,LIMIT,0.517744,251,131,0,0,0,0
+Second flush,LIMIT,0.515676,251,127,0,0,4,0
+SE 11.7 forum example,LIMIT,0.432168,251,128,0,0,0,0
+SE 10.4 forum example,LIMIT,0.181406,251,128,0,0,0,0
+Tridagon example 1,LIMIT,0.166511,251,129,0,0,1,0
+Tridagon example 2,LIMIT,0.256252,251,129,0,0,3,0
+Norvig top95 1,LIMIT,1.692279,251,129,0,0,0,0
+Norvig top95 2,LIMIT,1.577163,251,129,0,0,0,0
+Norvig top95 3,LIMIT,1.519768,251,127,0,0,0,0
+Norvig top95 4,LIMIT,11.837636,251,132,0,0,0,0
+Norvig top95 5,LIMIT,2.619978,251,135,0,0,0,0
