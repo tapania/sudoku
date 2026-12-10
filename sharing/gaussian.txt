@@ -1,0 +1,9 @@
+3000 random symmetric matrices: 52141 exact principal-minor comparisons; 506 universal rank obstructions
+500 weighted logarithms matched exact polynomial expansion in GF(2^16)
+n,defect_support,defects,compressed_dim,clean_nullity,states,parity,shared_s,repeated_s,speedup
+32,12,40,13,1,377,0,0.00221378,0.01504839,6.7976
+64,12,40,12,0,383,0,0.00205098,0.07868685,38.3656
+128,12,40,12,0,349,1,0.00330417,0.23852105,72.1879
+256,12,40,14,2,387,1,0.01492650,1.09244729,73.1884
+512,12,40,12,0,354,0,0.03393675,,
+1024,12,40,14,2,341,0,0.14030534,,

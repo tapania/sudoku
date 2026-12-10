@@ -88,6 +88,10 @@ jobs:
           cc -O1 -g -fsanitize=undefined -fno-sanitize-recover=all -Wall -Wextra -Werror shared.c -o /tmp/shared-ubsan
           /tmp/shared-ubsan ../puzzles.tsv and >/dev/null
           /tmp/shared-ubsan edges.tsv and >/dev/null
+      - run: |
+          cd sharing
+          python3 gaussian.py
+          python3 sudoku_gaussian.py ../puzzles.tsv ../results/mrv.csv
   lean:
     runs-on: ubuntu-latest
     steps:
@@ -107,3 +111,4 @@ jobs:
       - run: lean -DwarningAsError=true frobenius/Frobenius.lean
       - run: lean -DwarningAsError=true completion/Completion.lean
       - run: lean -DwarningAsError=true sharing/Sharing.lean
+      - run: lean -DwarningAsError=true sharing/Gaussian.lean
