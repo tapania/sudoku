@@ -1,0 +1,496 @@
+{
+  "results": {
+    "random": 2500,
+    "comparisons": 7500,
+    "improvedNodes": 1925,
+    "baselineNodes": 2035,
+    "unary": 0,
+    "overlap": 68,
+    "opposite": 16,
+    "leaves": 1564,
+    "sudoku4": 200,
+    "sudokuNodes": 810
+  },
+  "real": [
+    {
+      "path": "puzzles.tsv",
+      "name": "Norvig hardest 1",
+      "baseline": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 1,
+        "support": 234,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 0,
+        "leaves": 1,
+        "rootD": 85,
+        "minDrop": null,
+        "ms": 29
+      },
+      "improved": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 1,
+        "support": 234,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 0,
+        "leaves": 1,
+        "rootD": 85,
+        "minDrop": null,
+        "ms": 27
+      }
+    },
+    {
+      "path": "puzzles.tsv",
+      "name": "Norvig hardest 2",
+      "baseline": {
+        "status": "limit",
+        "nodes": 147,
+        "support": 7658,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 0,
+        "leaves": 1,
+        "rootD": 60,
+        "minDrop": 4,
+        "count": null,
+        "ms": 1006
+      },
+      "improved": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 105,
+        "support": 3717,
+        "unary": 0,
+        "overlap": 9,
+        "opposite": 43,
+        "leaves": 1,
+        "rootD": 60,
+        "minDrop": 1,
+        "ms": 801
+      }
+    },
+    {
+      "path": "puzzles.tsv",
+      "name": "Norvig hardest 3",
+      "baseline": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 26,
+        "support": 1138,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 0,
+        "leaves": 1,
+        "rootD": 64,
+        "minDrop": 5,
+        "ms": 116
+      },
+      "improved": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 15,
+        "support": 583,
+        "unary": 0,
+        "overlap": 1,
+        "opposite": 6,
+        "leaves": 1,
+        "rootD": 64,
+        "minDrop": 1,
+        "ms": 90
+      }
+    },
+    {
+      "path": "puzzles.tsv",
+      "name": "Norvig hardest 4",
+      "baseline": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 1,
+        "support": 193,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 0,
+        "leaves": 1,
+        "rootD": 67,
+        "minDrop": null,
+        "ms": 20
+      },
+      "improved": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 1,
+        "support": 193,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 0,
+        "leaves": 1,
+        "rootD": 67,
+        "minDrop": null,
+        "ms": 22
+      }
+    },
+    {
+      "path": "puzzles.tsv",
+      "name": "Norvig hardest 5",
+      "baseline": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 1,
+        "support": 239,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 0,
+        "leaves": 1,
+        "rootD": 83,
+        "minDrop": null,
+        "ms": 16
+      },
+      "improved": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 1,
+        "support": 239,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 0,
+        "leaves": 1,
+        "rootD": 83,
+        "minDrop": null,
+        "ms": 20
+      }
+    },
+    {
+      "path": "puzzles.tsv",
+      "name": "Norvig hardest 7",
+      "baseline": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 7,
+        "support": 296,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 0,
+        "leaves": 1,
+        "rootD": 43,
+        "minDrop": 5,
+        "ms": 29
+      },
+      "improved": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 3,
+        "support": 140,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 1,
+        "leaves": 1,
+        "rootD": 43,
+        "minDrop": 2,
+        "ms": 16
+      }
+    },
+    {
+      "path": "puzzles.tsv",
+      "name": "Norvig hardest 8",
+      "baseline": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 15,
+        "support": 452,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 0,
+        "leaves": 1,
+        "rootD": 44,
+        "minDrop": 3,
+        "ms": 56
+      },
+      "improved": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 5,
+        "support": 207,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 2,
+        "leaves": 1,
+        "rootD": 44,
+        "minDrop": 2,
+        "ms": 27
+      }
+    },
+    {
+      "path": "puzzles.tsv",
+      "name": "Norvig hardest 9",
+      "baseline": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 20,
+        "support": 1006,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 0,
+        "leaves": 1,
+        "rootD": 77,
+        "minDrop": 5,
+        "ms": 165
+      },
+      "improved": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 13,
+        "support": 639,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 6,
+        "leaves": 1,
+        "rootD": 77,
+        "minDrop": 2,
+        "ms": 119
+      }
+    },
+    {
+      "path": "discovery/te3.tsv",
+      "name": "TE3-1",
+      "baseline": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 93,
+        "support": 1850,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 0,
+        "leaves": 1,
+        "rootD": 48,
+        "minDrop": 1,
+        "ms": 415
+      },
+      "improved": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 79,
+        "support": 1146,
+        "unary": 0,
+        "overlap": 5,
+        "opposite": 34,
+        "leaves": 1,
+        "rootD": 48,
+        "minDrop": 1,
+        "ms": 353
+      }
+    },
+    {
+      "path": "discovery/te3.tsv",
+      "name": "TE3-6",
+      "baseline": {
+        "status": "limit",
+        "nodes": 237,
+        "support": 7305,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 0,
+        "leaves": 1,
+        "rootD": 57,
+        "minDrop": 1,
+        "count": null,
+        "ms": 1005
+      },
+      "improved": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 199,
+        "support": 3648,
+        "unary": 0,
+        "overlap": 13,
+        "opposite": 86,
+        "leaves": 1,
+        "rootD": 57,
+        "minDrop": 1,
+        "ms": 915
+      }
+    },
+    {
+      "path": "discovery/te3.tsv",
+      "name": "TE3-11",
+      "baseline": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 234,
+        "support": 8298,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 0,
+        "leaves": 1,
+        "rootD": 68,
+        "minDrop": 3,
+        "ms": 853
+      },
+      "improved": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 173,
+        "support": 3019,
+        "unary": 0,
+        "overlap": 1,
+        "opposite": 85,
+        "leaves": 1,
+        "rootD": 68,
+        "minDrop": 1,
+        "ms": 776
+      }
+    },
+    {
+      "path": "discovery/te3.tsv",
+      "name": "TE3-16",
+      "baseline": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 112,
+        "support": 4220,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 0,
+        "leaves": 1,
+        "rootD": 52,
+        "minDrop": 1,
+        "ms": 572
+      },
+      "improved": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 93,
+        "support": 1452,
+        "unary": 0,
+        "overlap": 3,
+        "opposite": 43,
+        "leaves": 1,
+        "rootD": 52,
+        "minDrop": 1,
+        "ms": 398
+      }
+    },
+    {
+      "path": "discovery/te3.tsv",
+      "name": "TE3-21",
+      "baseline": {
+        "status": "limit",
+        "nodes": 216,
+        "support": 8414,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 0,
+        "leaves": 1,
+        "rootD": 56,
+        "minDrop": 3,
+        "count": null,
+        "ms": 1007
+      },
+      "improved": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 131,
+        "support": 2095,
+        "unary": 0,
+        "overlap": 3,
+        "opposite": 62,
+        "leaves": 1,
+        "rootD": 56,
+        "minDrop": 1,
+        "ms": 547
+      }
+    },
+    {
+      "path": "discovery/te3.tsv",
+      "name": "TE3-26",
+      "baseline": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 140,
+        "support": 5561,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 0,
+        "leaves": 1,
+        "rootD": 58,
+        "minDrop": 1,
+        "ms": 553
+      },
+      "improved": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 181,
+        "support": 3409,
+        "unary": 0,
+        "overlap": 4,
+        "opposite": 86,
+        "leaves": 1,
+        "rootD": 58,
+        "minDrop": 1,
+        "ms": 802
+      }
+    },
+    {
+      "path": "discovery/te3.tsv",
+      "name": "TE3-31",
+      "baseline": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 126,
+        "support": 3930,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 0,
+        "leaves": 1,
+        "rootD": 55,
+        "minDrop": 1,
+        "ms": 420
+      },
+      "improved": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 157,
+        "support": 2021,
+        "unary": 0,
+        "overlap": 5,
+        "opposite": 73,
+        "leaves": 1,
+        "rootD": 55,
+        "minDrop": 1,
+        "ms": 720
+      }
+    },
+    {
+      "path": "discovery/te3.tsv",
+      "name": "TE3-36",
+      "baseline": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 134,
+        "support": 6165,
+        "unary": 0,
+        "overlap": 0,
+        "opposite": 0,
+        "leaves": 1,
+        "rootD": 64,
+        "minDrop": 5,
+        "ms": 558
+      },
+      "improved": {
+        "status": "ok",
+        "count": "1",
+        "nodes": 101,
+        "support": 1945,
+        "unary": 0,
+        "overlap": 3,
+        "opposite": 47,
+        "leaves": 1,
+        "rootD": 64,
+        "minDrop": 1,
+        "ms": 473
+      }
+    }
+  ]
+}
