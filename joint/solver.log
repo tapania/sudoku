@@ -1,0 +1,5 @@
+6000 exact/capped solution-count and witness-set comparisons passed
+done original
+done te3
+original 27 {'prep_s': 0.052, 'pair_count': 11, 'pair_s': 9.1525, 'pair_dim': 455, 'pair_nodes': 28847, 'pair_pairbranches': 2414, 'pair_groupbranches': 0, 'group_count': 27, 'group_s': 6.7433, 'group_dim': 1095, 'group_nodes': 16426, 'group_pairbranches': 28, 'group_groupbranches': 2831}
+te3 100 {'prep_s': 0.1837, 'pair_count': 100, 'pair_s': 5.4378, 'pair_dim': 4401, 'pair_nodes': 28870, 'pair_pairbranches': 14385, 'pair_groupbranches': 0, 'group_count': 100, 'group_s': 3.0491, 'group_dim': 4401, 'group_nodes': 16213, 'group_pairbranches': 1971, 'group_groupbranches': 2372}

@@ -1,0 +1,9 @@
+1600 full solution-set comparisons passed
+done original
+done te3
+done 4
+done 5
+gen16 6 {'affine_blanks': 473, 'affine_candidates': 1910, 'affine_s': 0.4902, 'cond_blanks': 473, 'cond_candidates': 1910, 'cond_s': 0.4757, 'cond_tests': 158, 'cond_edges': 1658, 'cond_unused': 0, 'cond_limit': 3}
+gen25 6 {'affine_blanks': 2002, 'affine_candidates': 12043, 'affine_s': 2.9568, 'cond_blanks': 2002, 'cond_candidates': 12043, 'cond_s': 3.1579, 'cond_tests': 0, 'cond_edges': 0, 'cond_unused': 0, 'cond_limit': 6}
+original 27 {'affine_blanks': 731, 'affine_candidates': 2880, 'affine_s': 0.5776, 'cond_blanks': 731, 'cond_candidates': 2880, 'cond_s': 0.8521, 'cond_tests': 1708, 'cond_edges': 25524, 'cond_unused': 0, 'cond_limit': 9}
+te3 100 {'affine_blanks': 4830, 'affine_candidates': 15840, 'affine_s': 2.966, 'cond_blanks': 4826, 'cond_candidates': 15787, 'cond_s': 8.6538, 'cond_tests': 31130, 'cond_edges': 426084, 'cond_unused': 0, 'cond_limit': 0}

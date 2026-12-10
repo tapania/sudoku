@@ -1,0 +1,8 @@
+9x9: 40 generalized checks {0: 8, 1: 32}, max initial nullity 1, seconds 0.0105
+16x16: 40 generalized checks {0: 8, 1: 32}, max initial nullity 0, seconds 0.0176
+25x25: 40 generalized checks {0: 8, 1: 32}, max initial nullity 0, seconds 0.0433
+64x64: 40 generalized checks {0: 8, 1: 32}, max initial nullity 0, seconds 0.3109
+independent exact-cover gadgets 8 nullity 8 nodes 1 exact count 256 seconds 0.00012
+independent exact-cover gadgets 32 nullity 32 nodes 1 exact count 4294967296 seconds 0.00038
+independent exact-cover gadgets 128 nullity 128 nodes 1 exact count 340282366920938463463374607431768211456 seconds 0.00156
+independent exact-cover gadgets 512 nullity 512 nodes 1 exact count 13407807929942597099574024998205846127479365820592393377723561443721764030073546976801874298166903427690031858186486050853753882811946569946433649006084096 seconds 0.01027

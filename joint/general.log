@@ -1,0 +1,7 @@
+6000 complete solution-set comparisons passed
+done 4
+done 5
+gen16 8 {'base_blanks': 660, 'base_candidates': 2068, 'base_s': 0.0535, 'plain_blanks': 629, 'plain_candidates': 1965, 'plain_s': 0.1096, 'bundle_blanks': 627, 'bundle_candidates': 1939, 'bundle_s': 0.5778, 'consensus_blanks': 615, 'consensus_candidates': 1857, 'consensus_s': 0.6153, 'consensus_linked': 12736, 'consensus_long': 4640, 'consensus_reach': 8}
+gen25 8 {'base_blanks': 2585, 'base_candidates': 14670, 'base_s': 0.287, 'plain_blanks': 2585, 'plain_candidates': 14668, 'plain_s': 0.5105, 'bundle_blanks': 2583, 'bundle_candidates': 14644, 'bundle_s': 3.792, 'consensus_blanks': 2583, 'consensus_candidates': 14636, 'consensus_s': 4.1494, 'consensus_linked': 66998, 'consensus_long': 35329, 'consensus_reach': 8}
+original 27 {'base_blanks': 1048, 'base_candidates': 3833, 'base_s': 0.0496, 'plain_blanks': 825, 'plain_candidates': 3171, 'plain_s': 0.1121, 'bundle_blanks': 773, 'bundle_candidates': 3000, 'bundle_s': 0.5217, 'consensus_blanks': 731, 'consensus_candidates': 2880, 'consensus_s': 0.5143, 'consensus_linked': 19062, 'consensus_long': 9265, 'consensus_reach': 27}
+te3 100 {'base_blanks': 4897, 'base_candidates': 16740, 'base_s': 0.1771, 'plain_blanks': 4863, 'plain_candidates': 16401, 'plain_s': 0.4554, 'bundle_blanks': 4841, 'bundle_candidates': 16096, 'bundle_s': 2.5077, 'consensus_blanks': 4830, 'consensus_candidates': 15843, 'consensus_s': 2.9096, 'consensus_linked': 84278, 'consensus_long': 51933, 'consensus_reach': 100}
