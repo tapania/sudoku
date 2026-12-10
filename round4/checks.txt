@@ -1,0 +1,6 @@
+random 1200 comparisons 2400 witness/UNSAT 1200 compressed 91 unsat 316 max kappa 10 seconds 0.678
+hidden cycle 256 kappa 1 effective 1 count 316837008400094222150776738483768236006420971486980607 seconds 0.036
+fusion comparisons 500 defect decreases 99
+descent comparisons 1200 SAT cases with dimension gain 500 preprocessing contradictions 290
+SAT transfer ('cnf', 500, 0, 308, 6)
+SAT transfer ('xnf', 500, 0, 309, 7)
