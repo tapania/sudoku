@@ -202,7 +202,7 @@ theorem poly_identity {F : Type u} (z p0 p1 : F) (add mul : F → F → F)
 theorem separate (inc : Row → Cell → Prop) (U V : Cell → Prop) (S : Row → Prop)
     (disj : ∀ c, U c → ¬ V c)
     (h : Cover inc (fun c => U c ∨ V c) S)
-    (local : ∀ r, S r → (∀ c, inc r c → U c) ∨ (∀ c, inc r c → V c)) :
+    (noCross : ∀ r, S r → (∀ c, inc r c → U c) ∨ (∀ c, inc r c → V c)) :
     Cover inc U (fun r => S r ∧ ∀ c, inc r c → U c) ∧
     Cover inc V (fun r => S r ∧ ∀ c, inc r c → V c) := by
   constructor
@@ -211,7 +211,7 @@ theorem separate (inc : Row → Cell → Prop) (U V : Cell → Prop) (S : Row �
     · intro c hc
       obtain ⟨r, hr, hrc, hu⟩ := h.2 c (Or.inl hc)
       have fit : ∀ k, inc r k → U k := by
-        rcases local r hr with hl | hl
+        rcases noCross r hr with hl | hl
         · exact hl
         · exact False.elim (disj c hc (hl c hrc))
       exact ⟨r,⟨hr,fit⟩,hrc,fun s hs hsc => hu s hs.1 hsc⟩
@@ -220,7 +220,7 @@ theorem separate (inc : Row → Cell → Prop) (U V : Cell → Prop) (S : Row �
     · intro c hc
       obtain ⟨r, hr, hrc, hu⟩ := h.2 c (Or.inr hc)
       have fit : ∀ k, inc r k → V k := by
-        rcases local r hr with hl | hl
+        rcases noCross r hr with hl | hl
         · exact False.elim (disj c (hl c hrc) hc)
         · exact hl
       exact ⟨r,⟨hr,fit⟩,hrc,fun s hs hsc => hu s hs.1 hsc⟩
