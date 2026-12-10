@@ -53,7 +53,12 @@ theorem filter_partition (xs : List A) (p q : A → Bool) :
   induction xs with
   | nil => rfl
   | cons x xs ih =>
-    cases hp : p x <;> cases hq : q x <;> simp [List.filter, hp, hq] <;> omega
+    cases hp : p x <;> cases hq : q x <;> simp [List.filter, hp, hq] at ih ⊢ <;> omega
+
+theorem filter_true (xs : List A) : xs.filter (fun _ => true) = xs := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih => simp [List.filter, ih]
 
 theorem yes_zero (tag : Nat → A → Bool) (xs : List A) (d i : Nat)
     (h : ZeroBelow tag xs (d+1)) : ZeroBelow tag (xs.filter (tag i)) d := by
@@ -83,7 +88,9 @@ theorem moment_support_bound (tag : Nat → A → Bool)
     | cons x xs => simp
   | succ d ih =>
     have he := h [] (by simp)
-    have heven : xs.length % 2 = 0 := by simpa [test] using he
+    have heven : xs.length % 2 = 0 := by
+      change (xs.filter (fun _ => true)).length % 2 = 0 at he
+      simpa only [filter_true] using he
     cases xs with
     | nil => contradiction
     | cons a rest =>
@@ -107,7 +114,7 @@ theorem moment_support_bound (tag : Nat → A → Bool)
         have ly := ih y hdy hy (yes_zero tag zs d i h)
         have ln := ih n hdn hn (no_zero tag zs d i h)
         have hp : y.length + n.length = zs.length := by
-          simpa [y,n] using filter_partition zs (tag i) (fun _ => true)
+          simpa only [y,n,filter_true] using filter_partition zs (tag i) (fun _ => true)
         rw [Nat.pow_succ]
         change 2^d * 2 ≤ zs.length
         omega
@@ -118,9 +125,10 @@ theorem moments_complete_bounded (tag : Nat → A → Bool)
     (sep : ∀ a b : A, a ≠ b → ∃ i, tag i a ≠ tag i b)
     (k : Nat) (xs : List A) (nd : xs.Nodup)
     (small : xs.length < 2^(k+1)) (h : ZeroBelow tag xs (k+1)) : xs = [] := by
-  by_contra hn
-  have hb := moment_support_bound tag sep (k+1) xs nd hn h
-  omega
+  by_cases hn : xs = []
+  · exact hn
+  · have hb := moment_support_bound tag sep (k+1) xs nd hn h
+    omega
 
 #print axioms odd_child
 #print axioms bounded_mod_zero
