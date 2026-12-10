@@ -1,0 +1,7 @@
+5000 randomized XOR-domain counts matched exhaustive enumeration
+1000 randomized 3-SAT counts and cut-rank identities matched
+small random tests elapsed seconds: 1.240743
+chain n=20 clauses=18 rank=3 peak=8 count=115466 seconds=0.000810
+chain n=100 clauses=98 rank=3 peak=8 count=1618091627643241068292244 seconds=0.022014
+chain n=500 clauses=498 rank=3 peak=8 count=15687309859669720138481408468143755406395628405724158211379572177757787469951103269524632859008352820165329495089278147072 seconds=0.549985
+dense n=12 clauses=220 rank=12 peak=134 count=79 seconds=0.446519
