@@ -1,0 +1,10 @@
+implicit exact hull: 1200 comparisons, 272 UNSAT, 527 nontrivial affine hulls, max pair work 75608
+rank-hull search 1200 exhaustive comparisons: nodes 7832, pruned 2849, leaves 2947, full 217, linear_steps 7860
+signed moment hull 800 exhaustive comparisons, 613 SAT, 2104 witnesses, 2113 parity tests, 35540 calls, max 477
+Macaulay 1800 exhaustive transformed-count comparisons: degree2 (122 immediate contradictions,271 rank gains); degree3 single pass (127,268); degree3 saturated (127,269)
+quadratic star saturation 1200 exhaustive transformed-count comparisons, 526 SAT gains, 256 UNSAT detected
+sparse chart 600 exhaustive bijection comparisons passed
+SAT cubic [('cnf', 600, 333 SAT gains,207 detected UNSAT,44 unique), ('xnf',600,376 SAT gains,147 detected UNSAT,71 unique)]
+planted XOR-in-3CNF 32 variables 128 clauses -> 0 affine dimension
+native kernel 2400 Python differential comparisons passed; same 2400 under AddressSanitizer and UndefinedBehaviorSanitizer
+100 T&E3 actual grids independently reconstructed and validated. Prior native solver and Tdoku agreed in 1400 capped-count and witness comparisons on these 100 (14 modes).
