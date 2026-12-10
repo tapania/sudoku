@@ -55,3 +55,11 @@ jets.py independently checks the exact transform and products against integer XO
 jets.c runs a frozen-graph Sudoku ablation using only low-order jets (lower bounds 0 through 3); equality cases with rank at most 12 use the exact leading homogeneous product and cross-check a saturated exact count. On the original 26 nontrivial graphs, 349828 pairs survived independent affine checks. No strict degree-excess rejection was found. Four equality cases; one leading-term zero correctly rejects a pair in Tridagon example 2, but the fused affine solver already rejects it. Of 231908 pairs surviving fused affine, zero additional rejections. Thus this projection is not a useful practical improvement on the current Sudoku corpus. Uniqueness is a premise of this experimental pruning rule, not proven by it. The code only performs a frozen ablation, not a production solver.
 
 Reproduce: make jets; ./jets ../puzzles.tsv; python3 jets.py.
+
+## Related theory and complexity consequences
+
+The cut-rank construction is closely related to established trellis width and representable-matroid pathwidth: Kashyap, *Matroid Pathwidth and Code Trellis Complexity*, https://doi.org/10.1137/070691152 ; see also *The Art of Trellis Decoding Is Fixed-Parameter Tractable*, https://doi.org/10.1109/TIT.2017.2740283. Our exact counting DP applies this geometry to finite nonlinear configuration domains. No claim is made that the rank bound or group-algebra filtration is new mathematics.
+
+The multiplicity approach has a relevant complexity-theoretic target: a polynomial-time algorithm for SAT under the promise of zero or one satisfying assignment would imply NP=RP through Valiant–Vazirani, not directly P=NP (https://doi.org/10.1016/0304-3975(86)90135-0). Efficient exact parity counting for general SAT would likewise have major consequences. These degree-budget certificates are incomplete, and the present experiments do not establish either complexity collapse.
+
+Kernel verification: CutConductor.lean passed in run 48468901306; Multiplicity.lean passed in run 48469600769. Both use standard Lean axioms only as reported by the audit, with no sorry/custom axioms. The exact numerical experiments, affine dimension and SAT-width identities and multivariate parity correspondence remain separate from fully machine-verified executable algorithms.
