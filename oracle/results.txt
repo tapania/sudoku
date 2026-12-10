@@ -1,0 +1,18 @@
+Sidon/energy checks 480
+blank4 models 288 nodes 1049 relative variances 3.01389 2.24826 2.05686
+sample blank4: k=12 draws=32 distinct=29 trials=555 empirical_TV=0.899306 seconds=0.8285
+two models 2 nodes 84 relative variances 1.0 1.0 1.0
+sample two: k=4 draws=256 distinct=2 trials=2295 empirical_TV=0.011719 seconds=0.1241
+four models 4 nodes 88 relative variances 3.0 1.875 1.59375
+sample four: k=5 draws=256 distinct=4 trials=2169 empirical_TV=0.027344 seconds=0.1925
+contradictory UNSAT reference checked
+complete models 1 nodes 81 relative variances 0.0 0.0 0.0
+sample complete: k=3 draws=256 distinct=1 trials=2088 empirical_TV=0.000000 seconds=0.0774
+cube 2 4 linear 3 quadratic 1.5 rank1 1.875 rank2 1.59375
+cube 4 16 linear 15 quadratic 1.875 rank1 5.15625 rank2 2.6953125
+cube 6 64 linear 63 quadratic 1.96875 rank1 17.2265625 rank2 5.783203125
+cube 8 256 linear 255 quadratic 1.9921875 rank1 65.244140625 rank2 17.80517578125
+cube 10 1024 linear 1023 quadratic 1.998046875 rank1 257.24853515625 rank2 65.8106689453125
+50 exact Walsh 2-adic target-jet comparisons passed
+batch blank4: draws=2000, distinct=287, empirical_TV=0.15033, chi2=304.000, seconds=5.97428
+direct blank4: draws=2000, distinct=288, empirical_TV=0.15478, chi2=311.488, seconds=0.01575

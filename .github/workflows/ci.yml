@@ -92,6 +92,7 @@ jobs:
           cd sharing
           python3 gaussian.py
           python3 sudoku_gaussian.py ../puzzles.tsv ../results/mrv.csv
+      - run: python3 oracle/oracle.py
   lean:
     runs-on: ubuntu-latest
     steps:
@@ -112,3 +113,4 @@ jobs:
       - run: lean -DwarningAsError=true completion/Completion.lean
       - run: lean -DwarningAsError=true sharing/Sharing.lean
       - run: lean -DwarningAsError=true sharing/Gaussian.lean
+      - run: lean -DwarningAsError=true oracle/Oracle.lean
