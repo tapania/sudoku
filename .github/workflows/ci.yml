@@ -1,0 +1,37 @@
+name: Native benchmark and Lean
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make bench
+      - run: |
+          python3 - <<'PY'
+          import csv
+          def rows(mode): return list(csv.DictReader(open('results/'+mode+'.csv')))
+          ref=rows('mrv')
+          assert len(ref)==27 and all(x['status']=='SOLVED' for x in ref)
+          for mode in ('path','cover','affine'):
+              rs=rows(mode)
+              assert len(rs)==27
+              assert all(x['status']=='SOLVED' and x['solution']==y['solution'] for x,y in zip(rs,ref))
+          PY
+      - run: |
+          gcc -O1 -g -fsanitize=undefined -fno-sanitize-recover=all -Wall -Wextra -Werror solver.c -o /tmp/solver
+          /tmp/solver puzzles.tsv affine 1 >/dev/null
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: |
+          lean --version
+          lean -DwarningAsError=true Shtuka.lean
