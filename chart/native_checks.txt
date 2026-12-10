@@ -1,0 +1,6 @@
+9510 native capped count and witness comparisons passed
+mode 30 affine attempts 972 completions 362
+mode 31 affine attempts 972 completions 362
+mode 32 affine attempts 3061 completions 3061
+mode 33 affine attempts 972 completions 362
+mode 34 affine attempts 3061 completions 3061
