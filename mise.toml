@@ -37,3 +37,11 @@ run = "make -C layers test"
 [tasks.layers-proof]
 description = "Compile and independently replay layered-representative proofs"
 run = "make -C layers proof"
+
+[tasks.implicit-test]
+description = "Run matrix-free solver and compiler checks locally"
+run = "make -C implicit test"
+
+[tasks.implicit-proof]
+description = "Compile and independently replay matrix-free proofs"
+run = "make -C implicit proof"

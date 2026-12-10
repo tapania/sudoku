@@ -1,0 +1,16 @@
+original 27 unique cases, all five modes matched MRV
+te3 100 unique cases, all five modes matched MRV
+edges base 4 completed reference checks
+edges observable_ 4 completed reference checks
+edges tree_ 4 completed reference checks
+edges compile_ 4 completed reference checks
+edges opt_ 4 completed reference checks
+edges exact reference counts [2, 4, 0, 1] threshold 5
+many base 3 completed reference checks
+many observable_ 3 completed reference checks
+many tree_ 3 completed reference checks
+many compile_ 2 completed reference checks
+many opt_ 2 completed reference checks
+many exact reference counts [36, 66, 1248] threshold 64
+120 independent random clue grids: {1: 66, 2: 15, 0: 31, 5: 1, 41: 1, 4: 1, 7: 1, 11: 1, 24: 1, 3: 2}
+2880 native count/witness/rank-profile checks passed; 0 explicit limits

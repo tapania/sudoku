@@ -1,0 +1,27 @@
+cd ../shtuka_layers && lean --trust=0 -DwarningAsError=true -o Layers.olean Layers.lean && LEAN_PATH="$PWD" leanchecker --fresh Layers
+'Layers.cap_add' depends on axioms: [propext]
+'Layers.cap_sum_transport' depends on axioms: [propext]
+'Layers.scaled_sum' depends on axioms: [propext]
+'Layers.weighted_hit' does not depend on any axioms
+'Layers.weighted_layer_bound' depends on axioms: [propext]
+'Layers.weighted_layers_bound' depends on axioms: [propext]
+'Layers.span_zero' does not depend on any axioms
+'Layers.layer_hit' depends on axioms: [propext]
+'Layers.layers_hit' depends on axioms: [propext]
+'Layers.positive_witness' depends on axioms: [propext]
+'Layers.saturated_layers' depends on axioms: [propext]
+LEAN_PATH="/mnt/data/shtuka_layers" lean --trust=0 -DwarningAsError=true -o Implicit.olean Implicit.lean
+'Implicit.linear_agree' does not depend on any axioms
+'Implicit.two_sided_zero' does not depend on any axioms
+'Implicit.rank_one_rectangle' does not depend on any axioms
+'Implicit.span_transport' does not depend on any axioms
+'Implicit.span_flatten' does not depend on any axioms
+'Implicit.product_span' does not depend on any axioms
+'Implicit.product_span_eq' does not depend on any axioms
+'Implicit.same_annihilator' does not depend on any axioms
+'Implicit.hadamard_left_linear' depends on axioms: [Quot.sound]
+'Implicit.suffix_basis' depends on axioms: [propext]
+'Implicit.positive_blocks' does not depend on any axioms
+'Implicit.capped_prefix_blocks' depends on axioms: [propext]
+LEAN_PATH="$PWD:/mnt/data/shtuka_layers" leanchecker --fresh --verbose Implicit
+replaying Implicit with --fresh

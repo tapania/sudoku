@@ -1,0 +1,2 @@
+name,count,seconds,attempts,compatible,discarded,wordops,products,peakdim,peakstates,peakpool,peakcompact,peakbytes,crosschecks,forwardpeak,solution,witnesses
+blank,-1,0.380826730,6144,6144,2850,500000002,250397,74088,0,3294,2782,2785264,0,0,,

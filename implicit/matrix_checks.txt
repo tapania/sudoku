@@ -1,0 +1,7 @@
+1200 implicit/dense rank checks; 3600 exact layer identity comparisons; 18000 query comparisons
+500 graph instances, 3000 independent tree/suffix count-and-witness tests passed
+dense correlated graph 8 nodes 22 raw log2 dimension 16 peak reps 2 pairs tried 28 seconds 0.00022
+dense correlated graph 16 nodes 78 raw log2 dimension 64 peak reps 2 pairs tried 60 seconds 0.00076
+dense correlated graph 32 nodes 286 raw log2 dimension 256 peak reps 2 pairs tried 124 seconds 0.00326
+dense correlated graph 64 nodes 1086 raw log2 dimension 1024 peak reps 2 pairs tried 252 seconds 0.02756
+128 pure tensors, ambient 2^64, exact full rank 128 seconds 0.00109

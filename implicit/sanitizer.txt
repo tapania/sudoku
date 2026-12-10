@@ -1,0 +1,11 @@
+precompute 0.146771 s
+precompute 0.144821 s
+precompute 0.178504 s
+precompute 0.145136 s
+precompute 0.148093 s
+precompute 0.147628 s
+precompute 0.147243 s
+precompute 0.154318 s
+precompute 0.158203 s
+precompute 0.155296 s
+UBSan all six edge modes and four hard-corpus modes passed
