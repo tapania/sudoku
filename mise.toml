@@ -7,7 +7,7 @@ description = "Check the local Lean research files; no GitHub Actions"
 run = """
 set -eu
 lean --version
-for f in Shtuka.lean discovery/Discovery.lean discovery/FourResidual.lean conductor/CutConductor.lean conductor/Multiplicity.lean frobenius/Frobenius.lean completion/Completion.lean sharing/Sharing.lean sharing/Gaussian.lean oracle/Oracle.lean balanced/Incidence.lean frontier/BoxTransport.lean; do
+for f in Shtuka.lean discovery/Discovery.lean discovery/FourResidual.lean conductor/CutConductor.lean conductor/Multiplicity.lean frobenius/Frobenius.lean completion/Completion.lean sharing/Sharing.lean sharing/Gaussian.lean oracle/Oracle.lean balanced/Incidence.lean frontier/BoxTransport.lean native_frontier/NativeTransport.lean; do
   lean -DwarningAsError=true "$f"
 done
 lean -o completion/Completion.olean completion/Completion.lean
@@ -17,3 +17,7 @@ LEAN_PATH=completion lean -DwarningAsError=true fiber/Transport.lean
 [tasks.frontier-test]
 description = "Run the new local tensor-network tests"
 run = "make -C frontier test"
+
+[tasks.native-frontier-test]
+description = "Run local native box and phase-oracle tests"
+run = "make -C native_frontier test"
