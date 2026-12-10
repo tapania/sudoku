@@ -1,0 +1,12 @@
+Lean (version 4.36.0-pre, x86_64-unknown-linux-gnu, FastBootstrap)
+lean --trust=0 -DwarningAsError=true -o Unary.olean Unary.lean
+'ShtukaUnary.chosen_fixes' does not depend on any axioms
+'ShtukaUnary.same_polarity_branch' does not depend on any axioms
+'ShtukaUnary.opposite_polarity_branch' does not depend on any axioms
+'ShtukaUnary.glue_agrees' does not depend on any axioms
+'ShtukaUnary.glue_free' does not depend on any axioms
+'ShtukaUnary.eval_congr_on_group' does not depend on any axioms
+'ShtukaUnary.product_leaf' does not depend on any axioms
+leanchecker --fresh --verbose Unary
+replaying Unary with --fresh
+exit 0

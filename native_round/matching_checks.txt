@@ -1,0 +1,3 @@
+3500 capped matching comparisons passed; nontrivial pure matching residuals 375
+original N 27 median d,h,r 46 145 46 rank zero 8 r<d 0
+te3 N 30 median d,h,r 45.5 139.0 45.5 rank zero 0 r<d 0
