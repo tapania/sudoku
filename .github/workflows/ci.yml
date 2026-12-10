@@ -40,3 +40,4 @@ jobs:
       - run: lean -DwarningAsError=true discovery/FourResidual.lean
 
       - run: lean -DwarningAsError=true conductor/CutConductor.lean
+      - run: lean -DwarningAsError=true conductor/Multiplicity.lean

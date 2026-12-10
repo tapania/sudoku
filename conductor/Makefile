@@ -8,3 +8,6 @@ test: conductor
 	python3 conductor.py
 clean:
 	rm -f conductor
+
+jets: jets.c ../discovery/fusion_solver.c ../discovery/fusion.h
+	$(CC) $(CFLAGS) -I../discovery jets.c -o jets
