@@ -22,8 +22,9 @@ theorem valuation_prune (p r k : Nat) (a : Int)
   have hk : k ≤ p+r := by omega
   have he : p+r = k+(p+r-k) := by omega
   refine ⟨(2:Int)^(p+r-k)*a, ?_⟩
-  conv_lhs => rw [he, Int.pow_add]
-  rw [Int.mul_assoc]
+  calc
+    (2:Int)^(p+r)*a = (2:Int)^(k+(p+r-k))*a := congrArg (fun n : Nat => (2:Int)^n*a) he
+    _ = (2:Int)^k*((2:Int)^(p+r-k)*a) := by rw [Int.pow_add, Int.mul_assoc]
 
 universe u
 variable {A : Type u}
@@ -69,12 +70,20 @@ theorem mod4_detect_small (tag : Nat → A → Bool)
   | cons i rest =>
     cases rest with
     | nil =>
-      simpa [Completion.test] using even_moment xs (tag i) h0 (h1 i)
+      have eq : Completion.test tag [i] = tag i := by
+        funext x
+        cases e : tag i x <;> simp [Completion.test,e]
+      rw [eq]
+      exact even_moment xs (tag i) h0 (h1 i)
     | cons j rest =>
       cases rest with
       | nil =>
-        simpa [Completion.test] using even_moment xs (fun x => tag i x && tag j x) h0 (h2 i j)
-      | cons k rest => simp at hlen
+        have eq : Completion.test tag [i,j] = (fun x => tag i x && tag j x) := by
+          funext x
+          cases a : tag i x <;> cases b : tag j x <;> simp [Completion.test,a,b]
+        rw [eq]
+        exact even_moment xs (fun x => tag i x && tag j x) h0 (h2 i j)
+      | cons k rest => simp at hlen; omega
 
 -- A difference of phase evaluations isolates one positive monomial test.
 -- Iteration of this identity gives the higher precision finite-difference
