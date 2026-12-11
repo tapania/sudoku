@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 from count import count
+import lift
 from z3check import SYMBOLS
 
 
@@ -72,6 +73,9 @@ def main():
         for affine in (False, True):
             actual = count(values, affine=affine)
             assert actual == expected, (grid, expected, actual, affine)
+        for local in (False, True):
+            actual = lift.count(values, local=local)
+            assert actual == expected, (grid, expected, actual, 'lift', local)
     print('Exact counts checked:', len(data), flush=True)
     if len(sys.argv) > 2:
         for name in ('edges', 'puzzles', 'te3'):

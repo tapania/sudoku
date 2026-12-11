@@ -52,18 +52,24 @@ forced at the root, uniqueness follows immediately.
 
 ## Exact counting and checks
 
-The [counting algorithm](counting.md) takes a different input format
-to support arbitrary square-box sizes. Give space-separated integer
-cells, using zero for blank. The example returns 288.
+Both exact counters accept space-separated integer cells with zero for
+blank, supporting arbitrary square-box sizes. The [permanent counter](counting.md)
+gives the stronger uniform bound. The [joint affine counter](lift.md)
+can exploit sparse interactions between choices. Both can take exponential
+time. The quadratic matrix can also become large on open boards.
+The examples return 288 and 3.
 
 ```sh
 echo '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0' | python3 research/general/count.py
+echo '0 0 0 4 0 4 0 2 0 0 4 3 4 3 2 1' | python3 research/general/lift.py
+python3 research/general/test_lift.py
 make
 python3 research/general/check.py /tmp/general-sudoku ./sudoku
 ```
 
 Python 3.10+ suffices. The last argument to the check is optional.
-Both counting paths are checked on 67,594 grids. These include all
+Each counter is checked with and without its optional affine filter
+on 67,594 grids. These include all
 65,536 subsets of one 4×4 completion, 2,000 seeded mixtures and 58
 controls through 36×36. The 4×4 oracle enumerates all 288 completions
 from independent row permutations. The optional 9×9 executable adds
@@ -71,6 +77,19 @@ from independent row permutations. The optional 9×9 executable adds
 witness is checked for clue preservation, unit validity and distinctness.
 
 ## Replay the measurements
+
+The [affine experiments](lift.md#measurements-and-checks) use a constructed
+family and a fresh sample of public puzzles. The first command needs only
+Python. The second requires Z3 on the path and the public checkout at
+`a8596ccaa29587c821c1ccf29225a66a7b4d5a13`. It checks input hashes and
+the supplied solutions. Blank CSV fields mark unmeasured cases.
+
+```sh
+python3 research/general/lift_bench.py
+python3 research/general/lift_bench.py /path/to/scaled-sudoku-instances
+```
+
+### Classification
 
 Use a checkout of [scaled-sudoku-instances](https://github.com/zayenz/scaled-sudoku-instances)
 and the Z3 command-line executable. The script checks the puzzle sample

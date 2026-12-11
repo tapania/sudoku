@@ -25,3 +25,14 @@ The [solver guide](engine/README.md) describes the current implementation.
 
 All public Tdoku sets are development data. Use a fresh independent set
 for future confirmation.
+
+## Generalized Sudoku
+
+* Following equivalences through two-candidate groups shortened some
+  learned clauses in a small development run. Neither that change nor
+  saving decision phases gave a consistent improvement in classifications.
+* [Joint quadratic reduction](research/general/lift.md) left at least
+  100 free bits on each of ten held-out 16×16 boards. The phase-sum
+  shortcut never fired on the ten held-out 9×9 puzzles. The gains on
+  constructed paths came from changing coordinates and summing small
+  tables.

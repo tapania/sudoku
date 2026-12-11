@@ -83,6 +83,19 @@ The general bound remains exponential. Even an empty 9×9 has exponent
 68. The counter is a reference implementation for checking the mathematics,
 separate from the timed search above.
 
+## Counting with joint affine coordinates
+
+The [joint counter and proof](general/lift.md) enforce all four families
+of parity equations at once. Quadratic constraints eliminate impossible
+combinations of placements. A change of basis also reveals small tables
+of interacting choices on a [family of overlapping switches](general/lift.md#linked-switches).
+The implementation counts that family in polynomial time.
+
+On ten new 9×9 puzzles, the quadratic reduction settled seven before
+branching, including four solved by singles. On ten 16×16 puzzles it
+settled none. The [measurements](general/lift.md#measurements-and-checks)
+distinguish those public samples from the deliberately sparse examples.
+
 ## Keep the edges of possible permutations
 
 In a horizontal band each digit maps the n boxes bijectively to the n
