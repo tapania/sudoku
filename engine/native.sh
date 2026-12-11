@@ -19,15 +19,34 @@ rk=$(checkout Rkcr7/autoresearch-sudoku 6572d08a00a1fb6938b0cc493d22772f8f903fed
 rs=$(checkout Emerentius/sudoku b3f8f46945fe3ac78e49d32162e8ef7ed12a99c6)
 cpu=${BENCH_CPU:-native}
 export RUSTFLAGS="-C target-cpu=$cpu -C panic=abort -C embed-bitcode=yes"
-cargo build --locked --manifest-path "$fd/Cargo.toml" --profile fast --lib
-cargo build --locked --manifest-path "$rs/Cargo.toml" --release --features unchecked_indexing --lib
-mkdir -p "$build/tdoku"
-lib="$build/native/libengines.so"
-RK_SOURCE="$rk/src/solver.rs" rustc --edition 2021 --crate-type cdylib -C opt-level=3 \
-    -C target-cpu="$cpu" -C panic=abort -C lto=fat -C codegen-units=1 \
-    --extern fastdoku="$fd/target/fast/libfastdoku.rlib" \
-    --extern sudoku="$rs/target/release/libsudoku.rlib" -L "dependency=$rs/target/release/deps" \
-    engine/native.rs -o "$lib"
+# Let Cargo resolve the whole graph. Recent Cargo versions may emit
+# dependency metadata separately from rlibs, which breaks direct rustc links.
+adapter="$build/native/adapter"
+mkdir -p "$adapter" "$build/tdoku"
+cat > "$adapter/Cargo.toml" <<TOML
+[package]
+name = "engines"
+version = "0.1.0"
+edition = "2021"
+[lib]
+crate-type = ["cdylib"]
+path = "$PWD/engine/native.rs"
+[dependencies]
+fastdoku = { path = "$fd" }
+sudoku = { path = "$rs", features = ["unchecked_indexing"] }
+[profile.release]
+opt-level = 3
+panic = "abort"
+lto = "fat"
+codegen-units = 1
+TOML
+cp "$rs/Cargo.lock" "$adapter/Cargo.lock"
+RK_SOURCE="$rk/src/solver.rs" cargo build --manifest-path "$adapter/Cargo.toml" --release --lib
+lib="$adapter/target/release/libengines"
+case $(uname -s) in
+    Darwin) lib="$lib.dylib" ;;
+    *) lib="$lib.so" ;;
+esac
 for engine in triad auto_fd jcz rust_sudoku rkcr7; do
     cc -std=c17 -O3 -march="$cpu" -Dsudoku_solve="$engine" engine/tdoku_bench.c "$lib" -o "$build/tdoku/$engine"
 done
