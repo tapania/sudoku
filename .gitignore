@@ -2,3 +2,5 @@
 /solver_ubsan
 *.olean
 __pycache__/
+/sudoku
+/engine/build/

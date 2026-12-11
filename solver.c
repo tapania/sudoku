@@ -45,7 +45,8 @@ static int supported(State *s,int i,int j,int a,int b,int mode){Mask cover=0,bas
             while(z){int c=64*w+__builtin_ctzll(z);z&=z-1;Mask t=s->t[k][c];cover|=t;
                 if(mode==3){if(!found){base=t;target^=base;}else insert(basis,t^base);}found=1;}
         }if(!found)return 0;
-    }return mode==1||((cover&remain)==remain&&(mode!=3||member(basis,target)));}
+    }
+    return mode==1||((cover&remain)==remain&&(mode!=3||member(basis,target)));}
 static void closure(State *s,int mode){long long delta;do{delta=0;s->passes++;
     for(int i=0;i<9;i++)for(int j=i+1;j<9;j++)for(int a=0;a<s->n[i];a++){Word *p=row(s,i,j,a);
         for(int w=0;w<s->w[j];w++){Word z=p[w];while(z){int bit=__builtin_ctzll(z),b=64*w+bit;z&=z-1;s->checks++;

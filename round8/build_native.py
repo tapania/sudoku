@@ -1,5 +1,6 @@
 """Generate an experimental native policy wrapper from Round III, not a fork."""
 from pathlib import Path
+import sys
 p=Path(__file__).resolve().parent
 s=(p.parent/'round3'/'fast9_fiber.c').read_text()
 def replace(a,b):
@@ -25,4 +26,5 @@ s+='''\nunsigned meta9(const unsigned char *p,unsigned K,unsigned delay,unsigned
  meta_delay=delay;meta_cap=cap;meta_policy=policy;memset(meta_features,0,sizeof meta_features);
  unsigned n=fast9(p,0,K,54,out,stats);if(features)memcpy(features,meta_features,sizeof meta_features);return n;
 }\n'''
-(p/'generated.c').write_text(s)
+output = Path(sys.argv[1]) if len(sys.argv) > 1 else p/'generated.c'
+output.write_text(s)
