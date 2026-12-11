@@ -2,6 +2,7 @@
 #include "sudoku.c"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 // Compare each packed projection with the six explicit permutations.
 static void test_permutations(void) {
@@ -30,23 +31,50 @@ static void test_permutations(void) {
     }
 }
 
-static unsigned one[512], small[512], full[512];
+static unsigned one[512], full[512];
 
 static unsigned filter(unsigned a, unsigned b, unsigned c) {
     unsigned exclusive = a & ~(b | c);
-    return (full[exclusive] ? exclusive : a) & ~(small[b] | small[c]);
+    return full[exclusive] ? exclusive : a;
 }
 
 static Triple pack(unsigned a, unsigned b, unsigned c) {
     return a | (b << 10) | (c << 20);
 }
 
+// Every incoming queue, including queues with a box that schedules
+// itself. Compare merging once per group with serial flag updates.
+static void test_queue(void) {
+    const unsigned groups[3][3] = {{0,4,8}, {1,5,6}, {2,3,7}};
+    State start = {0};
+    for (unsigned k = 0; k < 6; k++) start.band[k] = BOTH * FULL;
+    for (unsigned k = 0; k < 9; k++)
+        start.box[k] = (Box){{pack(1,2,4) | 0x80000000u, FULL, FULL}};
+    for (unsigned i = 0; i < 3; i++) {
+        const unsigned *g = groups[i];
+        for (unsigned mask = 0; mask < 512; mask++) {
+            State batched = start, serial = start;
+            unsigned queue = mask, expected = mask;
+            if (!visit_group(&batched, &queue, g[0], g[1], g[2])) abort();
+            for (unsigned j = 0; j < 3; j++) {
+                unsigned bit = 1u << g[j], updates = 0;
+                if (!(expected & bit)) continue;
+                if (!visit(&serial, g[j], &updates)) abort();
+                expected = (expected & ~bit) | updates;
+            }
+            if (queue != expected ||
+                memcmp(batched.band, serial.band, sizeof serial.band) ||
+                memcmp(batched.box, serial.box, sizeof serial.box)) abort();
+        }
+    }
+}
+
 int main(void) {
+    test_queue();
     test_permutations();
     for (unsigned i = 0; i < 512; i++) {
         int n = __builtin_popcount(i);
         one[i] = n == 1 ? i : 0;
-        small[i] = n <= 3 ? i : 0;
         full[i] = n >= 3;
     }
     for (unsigned a = 0; a < 512; a++)
@@ -59,5 +87,5 @@ int main(void) {
                     return 1;
                 }
             }
-    puts("Passed all 134217728 lane triples and all single-digit projections");
+    puts("Passed queue merge checks, 134217728 lane triples and all single-digit projections");
 }

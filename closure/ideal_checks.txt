@@ -1,2 +1,0 @@
-full ideal dimensions 500 arbitrary dependency comparisons 5000
-UNSAT refutations by least tested degree {2: 20, 4: 4, 3: 2} total 26 unique full bit certificates 69

@@ -6,10 +6,10 @@ Each digit maps the three boxes of a band to three different rows. The
 same rule holds for columns in a stack. Six 9-bit masks in one word store
 the possible permutations. A 160-byte state holds six words and nine boxes.
 
-A changed box applies naked and hidden singles once, then updates its two
-permutation sets. Each local line must hold three different digits. Three
-confined digits exclude the rest, and three available digits are mandatory.
-Changed sets reschedule their boxes.
+Each sweep processes three groups of three boxes. Boxes in a group share
+neither a band nor a stack. They can apply singles, update their two
+permutation sets and merge all pending flags once. Three digits confined
+to one local line fill its three cells and exclude every other digit.
 
 Search favors bands with few unresolved digits, then digits with two options.
 A permutation and its complement partition the solutions. Every branch
@@ -20,45 +20,46 @@ losing solutions.
 
 ## Profile and verify
 
-Run `make profile PUZZLES=discovery/te3.tsv LIMIT=2 SECONDS_TO_SAMPLE=5`.
+Run `make profile PUZZLES=data/te3.tsv LIMIT=2 SECONDS_TO_SAMPLE=5`.
 Use `LIMIT=1` for first solutions. `make events` counts exact operations.
 The separate optimized build uses SIGPROF and debug symbols to estimate
 CPU share by stage and source line. Tested on macOS ARM64 with atos.
 Linux support uses addr2line. Line attribution is approximate after inlining.
 
-In 1,551 T&E(3) samples, updating permutation sets took 34%, local singles
-21%, projecting into boxes 20%, and copying 1%. On 1,065 Top1465 grids,
-one local pass reduced passes per grid from 262 to 166. Search nodes rose
-from 16.9 to 17.3 but counting time fell from 4.89 to 4.67 µs.
-`make ablate` compares the two builds including CLI startup, parsing and output.
+On 400 hard grids, box projection took 27% of 803 CPU samples, local
+singles 25%, band updates 17%, and queue handling and recursion 17%.
+`make ablate` compares one local pass with repeated passes, including CLI
+startup, parsing and output. `make bench` times both limits with witnesses
+against Git revision `a8afed6`. Set `BASELINE` to another compatible commit.
+Both targets accept `PUZZLES=path`. The benchmark requires Git history.
 
-`make test` checks all 512³ packed triples against scalar rules and compares
-both solve modes with an independent exact-cover solver. The extended ASan
-and UBSan run passed 680 unsatisfiable, 5,931 unique and 1,315 multiple
-records, including transformed puzzles and duplicates.
+`make test` checks queue merging, single-digit permutations, all 512³
+packed triples and both limits against independent exact cover. The
+extended ASan and UBSan run passed 681 unsatisfiable, 6,332 unique and
+1,321 multiple records, including transformations and duplicates.
 
 ## ARM64 comparison
 
-Median µs/grid on macOS ARM64, Apple Clang 21 and Rust 1.93, native CPU
-optimization, one thread. Nine shuffled batch rounds after warm-up.
-First includes grid construction. Counting stops at two. Parsing and
-independent validation are outside the timer. Round VIII always constructs
-witnesses. Each external entry is the fastest external median for that row
-and task. Triad is fastdoku’s triad engine. RKCR7 supports first only.
+Median µs/grid, macOS ARM64, Apple Clang 21 and Rust 1.93, native CPU,
+one thread. Nine shuffled batch rounds after warm-up. First includes
+grid construction. Counting stops at two and omits witnesses. Parsing
+and independent validation are outside the timer. External is the best
+external median per corpus and task. RKCR7 supports first only.
 
-| Corpus | Records | First | Fastest external first | Count to 2 | Fastest external count | Round VIII count |
-|---|---:|---:|---|---:|---|---:|
-| Top1465 last 1,065 | 1,065 | 3.097 | 4.600 triad | 4.670 | 6.599 triad | 17.266 |
-| 17 clues | 1,000 | 1.425 | 1.714 RKCR7 | 1.515 | 1.904 rust_sudoku | 6.268 |
-| Top1465 transformed | 1,065 | 3.283 | 4.424 triad | 4.690 | 6.578 triad | 16.995 |
-| 17 clues transformed | 1,000 | 1.544 | 1.651 RKCR7 | 1.684 | 1.983 rust_sudoku | 6.539 |
-| Repo T&E(3), development | 100 | 6.146 | 8.102 rust_sudoku | 11.839 | 19.049 rust_sudoku | 64.174 |
+| Corpus | Task | Current | a8afed6 | External |
+|---|---|---:|---:|---:|
+| T&E(3), 400 additional grids | First | 6.385 | 8.169 | 9.657 rust_sudoku |
+| | Count | 11.989 | 14.832 | 21.560 rust_sudoku |
+| Top1465, last 1,065 | First | 2.527 | 3.332 | 4.672 fastdoku triad |
+| | Count | 3.830 | 4.953 | 6.667 fastdoku triad |
+| 17 clues, 1,000 grids | First | 1.086 | 1.526 | 1.734 RKCR7 |
+| | Count | 1.165 | 1.618 | 1.945 rust_sudoku |
 
-
-The first 400 Top1465 grids were used for development. Transformed grids
-permute digits, rows and columns and may transpose the grid. These public
-sets overlap prior research. The private holdout was untouched. Results
-are machine-specific. See [all timings](arm64.csv) for variation and outliers.
+The 100 included T&E(3) puzzles are every fifth grid starting with the
+first in [Berthier’s Sample500](https://github.com/denis-berthier/Sudoku-classif/blob/main/mith-158276-TE3/Sample500/puzzles.txt).
+The remaining 400 were first timed after selecting the new solver.
+These are public, related puzzles. Other sets were previously exposed.
+[Raw measurements](arm64.csv) include all rounds, variants and outliers.
 
 ## Replay
 
@@ -74,15 +75,16 @@ variables below to local checkouts. The harness requires Cargo and Rust.
 | TOUNAISHOUTA | [17 clues](https://github.com/tounaishouta/Sudoku) | 9a7d3d6deead5ca1a4a0c987b789556b7797a579 |
 | DIMITRI | [Top95 and Easy50](https://github.com/dimitri/sudoku) | f71352458f1491482d69cc2799edc7d02e1e2e52 |
 | PLB | [PLB](https://github.com/attractivechaos/plb) | ca35a7dfb2a235fa00fce58f7d1d426d69c6123a |
+| CLASSIF | [T&E(3)](https://github.com/denis-berthier/Sudoku-classif) | Sample500 file blob d3fd2387f1096822a421bb75b45777cdf19023c2 |
 
 ```sh
 python3 engine/summary.py < engine/arm64.csv
-python3 engine/corpora.py "$RALLI" "$TOUNAISHOUTA" "$DIMITRI" "$PLB"
+python3 engine/corpora.py "$RALLI" "$TOUNAISHOUTA" "$DIMITRI" "$PLB" "$CLASSIF"
 d=engine/build/data
-sh engine/compare.sh "$FD" "$RK" "$RS" "$d/confirm" "$d/17" "$d/top95" \
-    "$d/plb" "$d/dev" "$d/orig" "$d/te3" "$d/easy" > engine/build/local.csv
-engine/build/compare "$d/confirm_iso" "$d/17_iso" "$d/te3_iso" > engine/build/iso.csv
+sh engine/compare.sh "$FD" "$RK" "$RS" "$d/extra400" "$d/confirm" "$d/17" \
+    "$d/top95" "$d/plb" "$d/dev" "$d/orig" "$d/te3" "$d/easy" \
+    "$d/confirm_iso" "$d/17_iso" "$d/te3_iso" > engine/build/local.csv
 python3 engine/summary.py < engine/build/local.csv
 make sanitize
-engine/build/sanitize "$d"/*
+engine/build/sanitize "$d"/* data/edges.tsv
 ```

@@ -1,13 +1,14 @@
 """Prepare the public comparison files in engine/build/data from local checkouts."""
+import hashlib
 import itertools
 from pathlib import Path
 import random
 import sys
 
-if len(sys.argv) != 5:
-    sys.exit("usage: python3 engine/corpora.py RALLI TOUNAISHOUTA DIMITRI PLB")
+if len(sys.argv) not in (5, 6):
+    sys.exit("usage: python3 engine/corpora.py RALLI TOUNAISHOUTA DIMITRI PLB [CLASSIF]")
 
-ralli, tounaishouta, dimitri, plb = map(Path, sys.argv[1:])
+ralli, tounaishouta, dimitri, plb = map(Path, sys.argv[1:5])
 out = Path("engine/build/data")
 out.mkdir(parents=True, exist_ok=True)
 
@@ -21,10 +22,20 @@ groups = {
     "top95": read(dimitri / "top95.txt"),
     "plb": read(plb / "sudoku/sudoku.txt"),
     "dev": magic[:400],
-    "orig": [s.split("\t")[1] for s in Path("puzzles.tsv").read_text().splitlines()],
-    "te3": [s.split("\t")[1] for s in Path("discovery/te3.tsv").read_text().splitlines()],
+    "orig": [s.split("\t")[1] for s in Path("data/puzzles.tsv").read_text().splitlines()],
+    "te3": [s.split("\t")[1] for s in Path("data/te3.tsv").read_text().splitlines()],
     "easy": read(dimitri / "easy50.txt"),
 }
+
+if len(sys.argv) == 6:
+    sample = read(Path(sys.argv[5]) / "mith-158276-TE3/Sample500/puzzles.txt")
+    if len(sample) != 500 or sample[::5] != groups["te3"]:
+        sys.exit("Unexpected T&E(3) sample or training split")
+    extra = [s for i, s in enumerate(sample) if i % 5]
+    digest = hashlib.sha256("".join(s+"\n" for s in extra).encode()).hexdigest()
+    if digest != "dd5855ec6f98b2fc38669957ef17f06541655eae10ab1da4268096816440a16c":
+        sys.exit("Unexpected T&E(3) confirmation grids")
+    groups["extra400"] = extra
 
 # Preserve all solutions while disrupting both the digit and position order.
 rng = random.Random(203871)

@@ -1,8 +1,0 @@
-2400 affine/joint full solution-set comparisons passed
-300 exact affine parametrization checks
-done 4
-done 5
-gen16 8 {'joint_blanks': 774, 'joint_candidates': 2799, 'joint_s': 0.5798, 'affine_blanks': 774, 'affine_candidates': 2798, 'affine_s': 0.6187, 'affine_rank': 2311, 'affine_links': 16899}
-gen25 8 {'joint_blanks': 2502, 'joint_candidates': 13863, 'joint_s': 4.5169, 'affine_blanks': 2462, 'affine_candidates': 13574, 'affine_s': 6.0136, 'affine_rank': 7593, 'affine_links': 64173}
-original 27 {'joint_blanks': 731, 'joint_candidates': 2880, 'joint_s': 0.5746, 'affine_blanks': 731, 'affine_candidates': 2880, 'affine_s': 0.5995, 'affine_rank': 2807, 'affine_links': 20004}
-te3 100 {'joint_blanks': 4830, 'joint_candidates': 15843, 'joint_s': 2.9879, 'affine_blanks': 4830, 'affine_candidates': 15840, 'affine_s': 2.9963, 'affine_rank': 12196, 'affine_links': 86374}

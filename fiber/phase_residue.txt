@@ -1,6 +1,0 @@
-1600 truncated phase residue comparisons passed
-765 exhaustive set/precision cases; mod4 invisible sizes [8]
-sharp affine cube counterexamples k=1..4 verified
-conditional phase distribution 2 2 0 exact seeds 512 relative variance 1.3333333333333335
-conditional phase distribution 2 2 2 exact seeds 512 relative variance 2.3333333333333335
-conditional phase distribution 3 2 1 exact seeds 4096 relative variance 1.6666666666666665

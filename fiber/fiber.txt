@@ -1,6 +1,0 @@
-1500 signed XOR-domain oracles matched direct enumeration
-550 quadratic Gauss sums matched direct enumeration
-full cube 16 amplitude 0 seconds 0.0002848010008165147
-full cube 32 amplitude 0 seconds 0.0009164460007013986
-full cube 64 amplitude 4294967296 seconds 0.003936955999961356
-full cube 128 amplitude -18446744073709551616 seconds 0.016464424999867333

@@ -1,5 +1,0 @@
-upper-only capped solving 6000 independent graph comparisons
-strict example: masks [[31, 31, 27], [30, 23, 10], [31, 31, 31], [26, 31, 31]] edges [(0, 1, [7, 3, 6]), (0, 2, [5, 7, 3]), (0, 3, [2, 7, 6]), (1, 2, [1, 7, 0]), (1, 3, [1, 2, 7]), (2, 3, [1, 2, 7])] forest ranks [5, 4, 5, 4, 4] true basis (4, 9, 19) annihilator (11, 18)
-upper-only unique triangles 8 old suffix rank >= 2^8 max upper rank 1 seconds 0.00246
-upper-only unique triangles 32 old suffix rank >= 2^32 max upper rank 1 seconds 0.03555
-upper-only unique triangles 128 old suffix rank >= 2^128 max upper rank 1 seconds 0.5744

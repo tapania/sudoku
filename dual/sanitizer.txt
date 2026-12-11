@@ -1,1 +1,0 @@
-UBSan passed all seven modes on edges and many, and mode 5 on original corpus.

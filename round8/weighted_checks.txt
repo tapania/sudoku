@@ -1,8 +1,0 @@
-1000 weighted product sublevel-span comparisons passed
-weighted global basis comparisons 500 limits 0
-hidden cycle 16 initial 142 global 32 {'kappa': 1, 'work': 128, 'peak': 4, 'peak_reps': 56, 'seconds': 0.002003462999709882}
-hidden cycle 32 initial 552 global 64 {'kappa': 1, 'work': 256, 'peak': 4, 'peak_reps': 120, 'seconds': 0.00846812900090299}
-hidden cycle 64 initial 2182 global 128 {'kappa': 1, 'work': 512, 'peak': 4, 'peak_reps': 248, 'seconds': 0.034297198999411194}
-hidden cycle 96 initial 4774 global 192 {'kappa': 1, 'work': 768, 'peak': 4, 'peak_reps': 376, 'seconds': 0.07662031800100522}
-hidden cycle 128 initial 8316 global 256 {'kappa': 1, 'work': 1024, 'peak': 4, 'peak_reps': 504, 'seconds': 0.1362955240001611}
-hidden cycle 256 initial 33306 global 512 {'kappa': 1, 'work': 2048, 'peak': 4, 'peak_reps': 1016, 'seconds': 0.6227039570003399}

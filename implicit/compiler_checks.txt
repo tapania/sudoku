@@ -1,8 +1,0 @@
-500 exact minimum-width programs, 9599 all-word acceptance checks, 1440 verified backward samples; max rank 9
-64-node dense correlated family, ambient 2^1024, minimum width 2 suffix span 2 count 2
-independent matches 4 bad order width 16 good order width 2 count 16
-independent matches 8 bad order width 256 good order width 2 count 256
-independent matches 10 bad order width 1024 good order width 2 count 1024
-unique arc-consistent triangles 4 true width 1 suffix rank 16
-unique arc-consistent triangles 8 true width 1 suffix rank 256
-unique arc-consistent triangles 10 true width 1 suffix rank 1024

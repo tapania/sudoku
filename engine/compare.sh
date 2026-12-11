@@ -12,11 +12,10 @@ cargo build --manifest-path "$fd/Cargo.toml" --profile fast --lib >&2
 cargo build --manifest-path "$rs/Cargo.toml" --release --features unchecked_indexing --lib >&2
 cc -std=c17 -O3 -march=native -c engine/sudoku.c -o "$build/packed.o"
 cc -std=c17 -O3 -march=native -DSUDOKU_CLOSURE -Dsudoku_solve=closure_solve -c engine/sudoku.c -o "$build/closure.o"
-python3 round8/build_native.py "$build/meta.c"
-cc -O3 -march=native -Iround3 -Iround8 -c "$build/meta.c" -o "$build/meta.o"
+sh engine/previous.sh
 RK_SOURCE="$rk/src/solver.rs" rustc --edition 2021 -C opt-level=3 -C target-cpu=native -C panic=abort -C lto=fat -C codegen-units=1 \
     --extern fastdoku="$fd/target/fast/libfastdoku.rlib" \
     --extern sudoku="$rs/target/release/libsudoku.rlib" -L "dependency=$rs/target/release/deps" \
-    -C link-arg="$build/meta.o" -C link-arg="$build/packed.o" -C link-arg="$build/closure.o" \
+    -C link-arg="$build/previous.o" -C link-arg="$build/packed.o" -C link-arg="$build/closure.o" \
     engine/compare.rs -o "$build/compare"
 "$build/compare" "$@"

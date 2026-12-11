@@ -1,7 +1,0 @@
-1000 symbolic quadratic integrations, all boundary assignments agree
-2000 exact joint fiber transports agree; integrated dimensions 4131 mod8 skips 409
-symbolic fiber 16: quotient_dim=12, nonlinear_choices=729, rank=14, radical=2, amplitude=-5632, integration_and_quotient_seconds=0.001893
-symbolic fiber 32: quotient_dim=12, nonlinear_choices=729, rank=32, radical=0, amplitude=-458752, integration_and_quotient_seconds=0.002527
-symbolic fiber 64: quotient_dim=12, nonlinear_choices=729, rank=64, radical=0, amplitude=-38654705664, integration_and_quotient_seconds=0.002672
-symbolic fiber 128: quotient_dim=12, nonlinear_choices=729, rank=126, radical=2, amplitude=1106804644422573096960, integration_and_quotient_seconds=0.003317
-symbolic fiber 256: quotient_dim=12, nonlinear_choices=729, rank=254, radical=2, amplitude=14291859410679415465461733512134264881152, integration_and_quotient_seconds=0.007847

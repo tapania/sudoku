@@ -1,1 +1,0 @@
-random trials tested 600 UNSAT controls 173 satisfiable 427 witnesses found 427 30-trial cap; failures are UNKNOWN

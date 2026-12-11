@@ -1,5 +1,0 @@
-'FiberLift.bucket_iff' does not depend on any axioms
-'FiberLift.same_bucket' does not depend on any axioms
-'FiberLift.unsupported' does not depend on any axioms
-'FiberLift.plane_product' does not depend on any axioms
-replaying FiberLift with --fresh

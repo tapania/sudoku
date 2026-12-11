@@ -1,1 +1,0 @@
-168 matched-pair oracle and witness checks passed; 12 conjugate probes on edge cases: mean |A|^2 {0: 1.3333333333333333, 1: 1.6666666666666667, 3: 1.0}

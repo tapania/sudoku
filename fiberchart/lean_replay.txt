@@ -1,9 +1,0 @@
-'ShtukaFiber.ternary_parity' does not depend on any axioms
-'ShtukaFiber.ternary_forced' does not depend on any axioms
-'ShtukaFiber.aligned' does not depend on any axioms
-'ShtukaFiber.opposed' does not depend on any axioms
-'ShtukaFiber.parity_absent' does not depend on any axioms
-'ShtukaFiber.unit_private_coordinate' does not depend on any axioms
-'ShtukaFiber.merge_future' does not depend on any axioms
-'ShtukaFiber.split_product' does not depend on any axioms
-replaying Fiber with --fresh

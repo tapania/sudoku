@@ -1,5 +1,0 @@
-240 direct span/CEGIS/independent CNF cases; 437 CNF queries, peak variables 16 clauses 68
-1000 direct minimum-width compilations; 25200 all-word acceptance comparisons
-unique triangles 8 old one-sided rank >= 2^8 new width 1 peak candidates 2 component calls 156 nodes 220 seconds 0.0142
-unique triangles 32 old one-sided rank >= 2^32 new width 1 peak candidates 2 component calls 2544 nodes 3568 seconds 0.2558
-unique triangles 128 old one-sided rank >= 2^128 new width 1 peak candidates 2 component calls 40896 nodes 57280 seconds 4.2166

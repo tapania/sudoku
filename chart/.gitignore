@@ -1,7 +1,0 @@
-__pycache__/
-*.o
-*.olean
-/compare
-/native_test
-/native_ubsan
-/repro.csv

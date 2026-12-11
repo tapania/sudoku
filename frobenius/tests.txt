@@ -1,9 +1,0 @@
-3000 descent tests, 1931 decided by descent/log, 1064 row ops, 2032 quotient dimensions, 38 odd cancellations; 1500 arbitrary odd log tests; 1500 quadratic determinant tests; all matched
-nested 16: parity=1, row_ops=0, quotient_rank=16, residual_rank=0, time=0.000330
-nested 32: parity=1, row_ops=0, quotient_rank=32, residual_rank=0, time=0.002803
-nested 64: parity=1, row_ops=0, quotient_rank=64, residual_rank=0, time=0.014242
-nested 80: parity=1, row_ops=0, quotient_rank=80, residual_rank=0, time=0.026446
-quadratic n=20, edges=80, parity=0, time=0.000062
-quadratic n=40, edges=361, parity=0, time=0.000239
-quadratic n=80, edges=1565, parity=0, time=0.000942
-quadratic n=160, edges=6375, parity=0, time=0.003971

@@ -1,9 +1,0 @@
-*.o
-*.olean
-__pycache__/
-compare_final
-compare_auto
-compare_affine
-native_test
-native_cases.txt
-repro_*.csv

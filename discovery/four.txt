@@ -1,1 +1,0 @@
-grids=288 canonical=12 templates=16 unique_canonical=565820 all_unique=13579680 path_stalls=0 fused_rescues=0

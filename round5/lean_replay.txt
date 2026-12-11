@@ -1,9 +1,0 @@
-'Polynomial.bx_zero' does not depend on any axioms
-'Polynomial.bm_zero' does not depend on any axioms
-'Polynomial.boolean_idempotent' does not depend on any axioms
-'Polynomial.distribute' does not depend on any axioms
-'Polynomial.associate' does not depend on any axioms
-'Polynomial.condition_lift' does not depend on any axioms
-'Polynomial.fiber_split' does not depend on any axioms
-'Polynomial.glue_zero' does not depend on any axioms
-replaying Polynomial with --fresh

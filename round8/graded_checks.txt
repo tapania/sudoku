@@ -1,5 +1,0 @@
-graded exact basis comparisons 250 limits 0
-hidden cycle 16 initial 156 shear 32 pool3 72 global 32 {'kappa': 1, 'work': 1064, 'peak': 56, 'seconds': 0.008055051999690477}
-hidden cycle 32 initial 574 shear 64 pool3 292 global 64 {'kappa': 1, 'work': 4200, 'peak': 120, 'seconds': 0.1759547809997457}
-hidden cycle 64 initial 2100 shear 128 pool3 1236 global 128 {'kappa': 1, 'work': 16616, 'peak': 248, 'seconds': 1.845916711999962}
-hidden cycle 96 initial 4686 shear 918 pool3 2876 global 192 {'kappa': 1, 'work': 37224, 'peak': 376, 'seconds': 9.638926133000496}

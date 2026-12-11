@@ -1,3 +1,0 @@
-3000 weighted Frobenius square and corrected gauge identities matched
-3000 gauge-compatible random probes: SAT=2188, unique=498, multi=1690, identically lost unique=0, identically lost multi=36, nonzero restricted polynomial random misses=0, square-zero weighted factors=4499
-explicit two-solution obstruction: both augmentations zero forces cancellation; freeing either mode restores nonzero polynomial

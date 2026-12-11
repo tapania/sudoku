@@ -1,3 +1,0 @@
-9x9: 40 generalized checks {0: 7, 1: 33}, 10 full CSP pipeline, max rows 57, seconds 0.0396
-16x16: 40 generalized checks {0: 8, 1: 32}, 10 full CSP pipeline, max rows 33, seconds 0.0536
-25x25: 40 generalized checks {0: 8, 1: 32}, 10 full CSP pipeline, max rows 30, seconds 0.1051

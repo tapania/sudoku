@@ -1,9 +1,0 @@
-240 random 4-partite hypergraphs: 13476 top-K membership comparisons, 670 signed inclusion-exclusion checks, 720 container cover checks; seconds 1.191
-nontrivial containers 1 small 163 full covers 216 {'d': 13, 'ell': 2, 'nodes': 111, 'containers': 56, 'maxsize': 26, 'maxfinger': 1} seconds 0.0079
-nontrivial containers 2 small 244 full covers 216 {'d': 16, 'ell': 2, 'nodes': 99, 'containers': 50, 'maxsize': 32, 'maxfinger': 1} seconds 0.0129
-nontrivial containers 5 small 487 full covers 216 {'d': 23, 'ell': 2, 'nodes': 71, 'containers': 36, 'maxsize': 46, 'maxfinger': 1} seconds 0.0195
-streaming nontrivial containers {'d': 13, 'ell': 2, 'nodes': 111, 'containers': 56, 'maxsize': 26, 'maxfinger': 1} seconds 0.2997
-200 independently enumerated 4x4 puzzles, 600 capped solves {0: 27, 2: 63, 1: 110} seconds 0.16
-160 random block encodings (up to 2 partitions each), 293 profiles, 246 accepted codewords; no duplicate representations; seconds 0.069
-4095 combinatorial subset codes checked
-600 oracle-driven capped search comparisons; 60 full block-CSP pipeline Sudoku tests passed

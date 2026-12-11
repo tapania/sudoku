@@ -1,3 +1,0 @@
-quaternary Gauss integration 2000 exact checks
-Sudoku exchange cubes 500 exact checks; largest sampled cube 16
-dense binary exchange cube dimension 100 Gaussian amplitude (1125899906842624, 0)

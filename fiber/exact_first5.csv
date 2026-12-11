@@ -1,6 +1,0 @@
-name,status,seconds,nodes,splits,gauss,integrated_dim,max_integrated,max_fiber
-Norvig hardest 1,OK,0.118925,39,19,1,0,0,59
-Norvig hardest 2,OK,0.729765,431,215,1,0,0,60
-Norvig hardest 3,OK,0.227151,159,79,1,0,0,57
-Norvig hardest 4,OK,0.010635,7,3,1,0,0,35
-Norvig hardest 5,OK,0.000072,1,0,1,0,0,0

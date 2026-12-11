@@ -8,23 +8,14 @@ type Grid = [u8; 81];
 unsafe extern "C" {
     fn sudoku_solve(p: *const u8, k: i32, out: *mut u8) -> i32;
     fn closure_solve(p: *const u8, k: i32, out: *mut u8) -> i32;
-    fn meta9(
-        p: *const u8,
-        k: u32,
-        delay: u32,
-        cap: u32,
-        policy: i32,
-        out: *mut u8,
-        stats: *mut u64,
-        features: *mut u32,
-    ) -> u32;
+    fn previous_solve(p: *const u8, k: i32, out: *mut u8) -> i32;
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Engine {
     Packed,
     Closure,
-    Round8,
+    Previous,
     Auto,
     Triad,
     Jcz,
@@ -44,18 +35,7 @@ fn run(e: Engine, p: &Grid, k: u64, witness: bool) -> (u64, [u8; 162]) {
     let n = match e {
         Packed => unsafe { sudoku_solve(p.as_ptr(), k as i32, dst) as u64 },
         Closure => unsafe { closure_solve(p.as_ptr(), k as i32, dst) as u64 },
-        Round8 => unsafe {
-            meta9(
-                p.as_ptr(),
-                k as u32,
-                0,
-                8,
-                -1,
-                out.as_mut_ptr(),
-                ptr::null_mut(),
-                ptr::null_mut(),
-            ) as u64
-        },
+        Previous => unsafe { previous_solve(p.as_ptr(), k as i32, dst) as u64 },
         Rkcr7 => {
             let mut rows = [[0; 9]; 9];
             for (row, data) in rows.iter_mut().zip(p.chunks_exact(9)) {
@@ -128,7 +108,7 @@ fn main() {
             .collect();
         assert!(!grids.is_empty());
         for k in [1, 2] {
-            let mut order = vec![Packed, Closure, Round8, Auto, Triad, Jcz, RustSudoku];
+            let mut order = vec![Packed, Closure, Previous, Auto, Triad, Jcz, RustSudoku];
             if k == 1 {
                 order.push(Rkcr7);
             }
@@ -137,7 +117,7 @@ fn main() {
                 for &e in &order {
                     let (n, g) = run(e, p, k, true);
                     assert_eq!(n, reference, "{name} {} {e:?} K{k}", i + 1);
-                    if k == 1 || matches!(e, Packed | Closure | Round8) {
+                    if k == 1 || matches!(e, Packed | Closure | Previous) {
                         for w in g.chunks_exact(81).take(n as usize) {
                             assert!(
                                 fastdoku::is_valid_solution(w.try_into().unwrap(), p),

@@ -1,6 +1,0 @@
-1200 layer families; 75440 all-query saturated comparisons
-1000 linear branching programs; 20878 all-query saturated comparisons
-100-bit affine branching: 1267650600228229401496703205376 distinct vectors, retained 202 peak 202 seconds 0.048
-250 weighted families; 52578 sensitivity inequalities
-100 full small count/sampling programs; 2000 backward draws verified
-actual weighted sparsifier {'rows': 65535, 'kept': 14392, 'rank': 16, 'layers': 4129, 'draws': 40988, 'S': 142.31929400797506} all 65536 queries; max relative error 0.040042 seconds 0.6304

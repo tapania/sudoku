@@ -1,9 +1,0 @@
-'ShtukaChart.xor_eq_of_diff_eq' does not depend on any axioms
-'ShtukaChart.shared_rhs' does not depend on any axioms
-'ShtukaChart.eliminate_rhs' does not depend on any axioms
-'ShtukaChart.unsupported' does not depend on any axioms
-'ShtukaChart.backward_step' does not depend on any axioms
-'ShtukaChart.intersect_support' does not depend on any axioms
-'ShtukaChart.empty_upper_prunes' does not depend on any axioms
-'ShtukaChart.gluing_independent' does not depend on any axioms
-replaying Chart with --fresh

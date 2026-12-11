@@ -1,1 +1,0 @@
-ASan+UBSan profile: 6020 config-puzzle comparisons, five repetitions each

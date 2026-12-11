@@ -1,1 +1,0 @@
-profiling replay elapsed_seconds=6.70 peak_kb=1964 (including all count/witness checks)

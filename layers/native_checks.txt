@@ -1,7 +1,0 @@
-original 27 unique cases, base/cycle matched MRV
-te3 100 unique cases, base/cycle matched MRV
-edges exact reference counts [2, 4, 0, 1] threshold 5
-many exact reference counts [36, 66, 1248] threshold 64
-120 independent random clue grids: {1: 66, 2: 15, 0: 31, 5: 1, 41: 1, 4: 1, 7: 1, 11: 1, 24: 1, 3: 2}
-1920 native count and complete witness-list comparisons passed
-UBSan passed original, edges pair, many local

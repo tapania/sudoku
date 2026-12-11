@@ -48,20 +48,17 @@ static inline Triple singles(Triple x) {
 }
 
 // @step Band feedback
-// Each local line holds three distinct digits. If at least three are
-// confined to it, keep only those. If at most three are possible, exclude
-// them from both other lines. Strict inequalities are infeasible anyway.
+// A line has three cells. Once three digits can occur only there,
+// remove every other digit from that line. With four or more confined
+// digits there is no solution, so this restriction remains sound.
 static inline Triple capacity(Triple x) {
-    Triple only = x & ~(rotate(x)|rotate(rotate(x)));
-    Triple y = only & (only + FULL);
-    y &= y + FULL;
-    Triple flags = present(y);
-    Triple z = x & (x + FULL);
-    z &= z + FULL;
-    z &= z + FULL;
-    Triple q = present(z);
-    Triple forced = x & ~(q - (q>>9));
-    return x & (only | ~(flags - (flags>>9))) & ~(rotate(forced) | rotate(rotate(forced)));
+    Triple others = rotate(x) | rotate(rotate(x));
+    Triple only = x & ~others;
+    Triple remaining = only & (only + FULL);
+    remaining &= remaining + FULL;
+    Triple flags = present(remaining);
+    Triple saturated = flags - (flags >> 9);
+    return x & ~(others & saturated);
 }
 
 // @step Box projection
@@ -115,26 +112,41 @@ static __attribute__((always_inline)) inline int visit(State *s, unsigned k, uns
     box->row[0] = a; box->row[1] = b; box->row[2] = c;
     Triple t = fold(a) | (fold(b)<<10) | (fold(c)<<20);
     Band nh = h & lift(capacity(t),j), nv = v & lift(capacity(u),i);
-    if (nh != h) { COUNT(BAND_UPDATES); s->band[i] = nh; *pending |= 7u << (3*i); }
-    if (nv != v) { COUNT(BAND_UPDATES); s->band[3+j] = nv; *pending |= 73u << j; }
+    // The projected masks often change independently. Store both and
+    // use conditional masks to schedule exactly the affected boxes.
+    if (nh != h) COUNT(BAND_UPDATES);
+    if (nv != v) COUNT(BAND_UPDATES);
+    s->band[i] = nh;
+    s->band[3+j] = nv;
+    *pending = (nh != h ? 7u << (3*i) : 0) | (nv != v ? 73u << j : 0);
     return 1;
 }
 
 // @step Queue and recursion
+// The three boxes must occupy different bands AND different stacks.
+// No visit can change a sibling's inputs or schedule that sibling.
+// Clear all three flags together, then merge their independent updates.
+// Keep self-rescheduling when a line has just become saturated.
+static __attribute__((always_inline)) inline int visit_group(
+        State *s, unsigned *pending, unsigned a, unsigned b, unsigned c) {
+    unsigned queue = *pending;
+    unsigned ma = 0, mb = 0, mc = 0;
+    if ((queue & (1u << a)) && !visit(s, a, &ma)) return 0;
+    if ((queue & (1u << b)) && !visit(s, b, &mb)) return 0;
+    if ((queue & (1u << c)) && !visit(s, c, &mc)) return 0;
+    unsigned group = (1u << a) | (1u << b) | (1u << c);
+    *pending = (queue & ~group) | ma | mb | mc;
+    return 1;
+}
+
 static int search(State *s, unsigned pending, int limit, uint8_t *out) {
     COUNT(NODES);
 
     while (pending) {
         COUNT(SWEEPS);
-        // Specialize the rotations and offsets for each constant box.
-#define VISIT(k) if (pending & (1u << (k))) { \
-            pending &= ~(1u << (k)); \
-            if (!visit(s, k, &pending)) return 0; \
-        }
-        VISIT(0) VISIT(1) VISIT(2)
-        VISIT(3) VISIT(4) VISIT(5)
-        VISIT(6) VISIT(7) VISIT(8)
-#undef VISIT
+        if (!visit_group(s, &pending, 0, 4, 8) ||
+            !visit_group(s, &pending, 1, 5, 6) ||
+            !visit_group(s, &pending, 2, 3, 7)) return 0;
     }
     // @step Branch selection
     // Score unresolved digits more heavily than permutation count.

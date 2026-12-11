@@ -1,1 +1,0 @@
-1200 exhaustive transformed-solution-set comparisons passed 1.7641553069988731

@@ -1,6 +1,0 @@
-crossing local spectrum 512 entries; random weighted exact comparisons 80 limits 0 seconds 0.448
-crossing ring 4 packet seconds 0.014574 reference transfer seconds 0.008559 peak 41 boundary 6 work 5440 table nodes 1 coefficient0 -15616
-crossing ring 8 packet seconds 0.03992 reference transfer seconds 0.010781 peak 41 boundary 6 work 14784 table nodes 3 coefficient0 121831424
-crossing ring 16 packet seconds 0.09247 reference transfer seconds 0.026266 peak 41 boundary 6 work 33472 table nodes 7 coefficient0 1471709198680064
-crossing ring 32 packet seconds 0.206067 reference transfer seconds 0.083435 peak 41 boundary 6 work 70848 table nodes 15 coefficient0 -41631528109305160577031602176
-crossing ring 64 packet seconds 0.454792 reference transfer seconds 0.276473 peak 41 boundary 6 work 145600 table nodes 31 coefficient0 -11763357283777602536478911758824772589894375513631244681216

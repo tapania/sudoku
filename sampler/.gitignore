@@ -1,6 +1,0 @@
-/sample
-/tree_sampler
-/sample_ubsan
-/tree_ubsan
-*.olean
-__pycache__/

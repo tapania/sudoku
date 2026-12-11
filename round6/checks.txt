@@ -1,7 +1,0 @@
-staircase 1800 transformed count checks, 600 batch rank comparisons 0.614 seconds
-slicing 1200 exhaustive transformed-count comparisons passed 0.528 seconds
-quotient 1800 exhaustive transformed-count comparisons passed 1.163 seconds
-native fiber 1812 Python differential comparisons passed 0.211 seconds
-pair slice 600 exhaustive transformed-count and direct equation comparisons passed
-components 800 exhaustive capped count/witness comparisons passed 0.726 seconds
-dense hidden components: d=512, 128 components of dimension 4, valid capped count and witness
