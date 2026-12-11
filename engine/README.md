@@ -1,100 +1,133 @@
-# Solver performance
+# Solver and benchmark guide
 
-See [the full Tdoku comparison](TDOKU.md) for the latest timings,
-the hard-puzzle profiles and the native ARM cross-check.
+The [main README](../README.md) contains the M3 MacBook Air comparison.
+[Raw timings](m3.csv) include every measured round for the published engines.
 
-## How it works
+## Reproduce the comparison
 
-Each digit maps the three boxes of a band to three different rows. The
-same rule holds for columns in a stack. Six 9-bit masks in one word store
-the possible permutations. The 168-byte state on ARM64 holds six words,
-nine boxes and a one-byte estimate per box. Initialization combines clues
-within a box before updating its two bands.
-
-Each sweep processes three groups of three boxes. Boxes in a group share
-neither a band nor a stack. They can apply singles, update their two
-permutation sets and merge all pending flags once. Three digits confined
-to one local line fill its three cells and exclude every other digit.
-
-Search scores a band by its unresolved digit count plus twice the sum of
-the two smallest open-digit estimates among its boxes. The singles pass
-updates these estimates. They can lag behind propagation and affect only
-the order of search. Within a band, digits with two options come first.
-A permutation and its complement partition the solutions. Every branch
-removes at least one option. Once all six sets are fixed, both coordinates
-of each digit in each box are fixed. Normally a second leaf proves
-multiplicity. If two digits are absent from the clues, exchanging them
-in the first solution provides a second witness immediately. The
-`SYMMETRY` counter records how often this shortcut succeeds.
-
-## Profile and verify
-
-Run `make profile PUZZLES=data/te3.tsv LIMIT=2 SECONDS_TO_SAMPLE=5`.
-Use `LIMIT=1` for first solutions. `make events` counts exact operations.
-The separate optimized build uses SIGPROF and debug symbols to estimate
-CPU share by stage and source line. Tested on macOS ARM64 with atos.
-Linux support uses addr2line. Line attribution is approximate after inlining.
-
-On Tdoku p6, local singles took 28% of 1,116 CPU samples, box projection
-25%, queue handling and recursion 19%, and band updates 17%.
-`make ablate` compares one local pass with repeated passes, including CLI
-startup, parsing and output. `make bench` times both limits with witnesses
-against Git revision `a8afed6`. Set `BASELINE` to another compatible commit.
-Both targets accept `PUZZLES=path`. The benchmark requires Git history.
-
-`make test` checks queue merging, single-digit permutations, all 512³
-packed triples and both limits against independent exact cover. The
-ASan and UBSan run on the bundled tests passed 1,006 unsatisfiable, 1,146
-unique and 1,823 multiple records, including transformations and duplicates.
-
-## Earlier ARM64 comparison
-
-Baseline before the [digit symmetry change](../research/general-sudoku.md#transfer-to-99).
-Median µs/grid, macOS ARM64, Apple Clang 21 and Rust 1.93, native CPU,
-one thread. Nine shuffled batch rounds after warm-up. First includes
-grid construction. Counting stops at two and omits witnesses. Parsing
-and independent validation are outside the timer. External is the best
-external median per corpus and task. RKCR7 supports first only.
-
-| Corpus | Task | Packed | a8afed6 | External |
-|---|---|---:|---:|---:|
-| T&E(3), 400 additional grids | First | 6.385 | 8.169 | 9.657 rust_sudoku |
-| | Count | 11.989 | 14.832 | 21.560 rust_sudoku |
-| Top1465, last 1,065 | First | 2.527 | 3.332 | 4.672 fastdoku triad |
-| | Count | 3.830 | 4.953 | 6.667 fastdoku triad |
-| 17 clues, 1,000 grids | First | 1.086 | 1.526 | 1.734 RKCR7 |
-| | Count | 1.165 | 1.618 | 1.945 rust_sudoku |
-
-The 100 included T&E(3) puzzles are every fifth grid starting with the
-first in [Berthier’s Sample500](https://github.com/denis-berthier/Sudoku-classif/blob/main/mith-158276-TE3/Sample500/puzzles.txt).
-The remaining 400 were first timed after selecting the new solver.
-These are public, related puzzles. Other sets were previously exposed.
-[Raw measurements](arm64.csv) include all rounds, variants and outliers.
-
-## Replay
-
-Run the summary with Python alone. For a fresh comparison set the shell
-variables below to local checkouts. The harness requires Cargo and Rust.
-
-| Argument | Repository | Revision |
-|---|---|---|
-| FD | [fastdoku](https://github.com/rocketbombs/fastdoku) | 93250e411ae862cded2a21f8ebd397882485458b |
-| RK | [autoresearch-sudoku](https://github.com/Rkcr7/autoresearch-sudoku) | 6572d08a00a1fb6938b0cc493d22772f8f903fed |
-| RS | [rust_sudoku](https://github.com/Emerentius/sudoku) | b3f8f46945fe3ac78e49d32162e8ef7ed12a99c6 |
-| RALLI | [Top1465](https://github.com/ralli/sudoku) | 7ebf82d4a1748797c4eeb610da35f2e5c4b7d36d |
-| TOUNAISHOUTA | [17 clues](https://github.com/tounaishouta/Sudoku) | 9a7d3d6deead5ca1a4a0c987b789556b7797a579 |
-| DIMITRI | [Top95 and Easy50](https://github.com/dimitri/sudoku) | f71352458f1491482d69cc2799edc7d02e1e2e52 |
-| PLB | [PLB](https://github.com/attractivechaos/plb) | ca35a7dfb2a235fa00fce58f7d1d426d69c6123a |
-| CLASSIF | [T&E(3)](https://github.com/denis-berthier/Sudoku-classif) | Sample500 file blob d3fd2387f1096822a421bb75b45777cdf19023c2 |
+Run from the repository root with Python 3.9+, Git, Clang, Cargo and Rust.
+The first run downloads the corpus, the pinned solver sources and Cargo
+dependencies. Keep the computer on power and close other CPU-intensive jobs
+when possible. The full comparison can take over an hour.
 
 ```sh
-python3 engine/summary.py < engine/arm64.csv
-python3 engine/corpora.py "$RALLI" "$TOUNAISHOUTA" "$DIMITRI" "$PLB" "$CLASSIF"
-d=engine/build/data
-sh engine/compare.sh "$FD" "$RK" "$RS" "$d/extra400" "$d/confirm" "$d/17" \
-    "$d/top95" "$d/plb" "$d/dev" "$d/orig" "$d/te3" "$d/easy" \
-    "$d/confirm_iso" "$d/17_iso" "$d/te3_iso" > engine/build/local.csv
-python3 engine/summary.py < engine/build/local.csv
-make sanitize
-engine/build/sanitize "$d"/* data/edges.tsv
+python3 engine/tdoku.py --prepare
+python3 engine/tdoku.py --native --rounds 3 > results.csv
+python3 engine/tdoku_report.py < results.csv
 ```
+
+For a quick check, add `--sets 6`. To reproduce the published tables
+without running any solvers, use `python3 engine/tdoku_report.py < engine/m3.csv`.
+The report checks record totals, timings and round coverage. It computes
+each engine's median elapsed seconds for each set and task, then sums those
+medians. Throughput divides the total number of records by that time. A
+weighted time uses the inverse ratio. Each column uses one fixed engine
+throughout the corpus.
+
+The [driver](tdoku.py) verifies the archive SHA-256
+`9be0601c721ac4e702e3fe097576f025fcb99b216aabfe9dbea37cac43e6bc4f`
+and all nine record counts. It keeps downloads in the ignored
+`data/tdoku/` directory and builds in `engine/build/`. Repeated grids and
+overlaps between sets retain their original positions. The prepared files
+contain 81 digits or dots per record and one newline.
+
+### Engines
+
+| Engine | Source | Configuration on Apple M3 |
+|---|---|---|
+| Packed C | [sudoku.c](sudoku.c) | C17, native ARM64 |
+| FD Triad | [fastdoku](https://github.com/rocketbombs/fastdoku/tree/93250e411ae862cded2a21f8ebd397882485458b) | Native NEON |
+| FD JCZ | Same revision | Scalar JCZ |
+| FD Auto | Same revision | Upstream JCZ gate and guess budget, then Triad on deferral |
+| rust_sudoku | [sudoku](https://github.com/Emerentius/sudoku/tree/b3f8f46945fe3ac78e49d32162e8ef7ed12a99c6) | `unchecked_indexing` enabled |
+| RKCR7 | [autoresearch-sudoku](https://github.com/Rkcr7/autoresearch-sudoku/tree/6572d08a00a1fb6938b0cc493d22772f8f903fed) | Native Rust, first solution only |
+| Tdoku | [Tdoku and data](https://github.com/t-dillon/tdoku/tree/af426180dc53aef89b82868e7b3fdfcf42165654) | C++17 DPLL Triad SIMD, SSE4.2 via [sse2neon](https://github.com/DLTcollab/sse2neon/tree/2272251cc3ad9cba8b8c47c4065811cfb396b802) |
+
+The published run used [solver revision 6715506](https://github.com/tapania/sudoku/commit/6715506)
+and [benchmark revision d640e39](https://github.com/tapania/sudoku/commit/d640e39).
+Set order was p4, p5, p1, p0, p2, p3, p6, p7, p8. A separate control
+build participated in the rotation for regression checks. The published
+CSV contains only the current solver and external engines.
+
+The machine ran macOS 26.5.2 on a 16 GB M3 MacBook Air. Apple Clang
+21 used `-O3 -march=native -flto`, plus `-DNDEBUG` for C++. Rust 1.93 used
+optimization level 3, `target-cpu=native`, fat LTO, one codegen unit and
+`panic=abort`. [native.sh](native.sh) checks the source revisions and builds
+the [Rust adapters](native.rs). The `--native` option enables these competitors
+and link-time optimization. Without it, the two-engine check only needs
+Python and the C and C++ compilers.
+
+### What the clock covers
+
+* One engine runs at a time. The driver rotates the order between consecutive
+  blocks of up to 65,536 grids and reverses it between tasks and rounds.
+  Every solver processes the same grids in the same order.
+* The [C runner](tdoku_bench.c) warms each invocation with 64 calls and sums
+  monotonic wall time for batches of up to 4,096. Input decoding, I/O and
+  validation are outside the timer. API calls, initialization, propagation,
+  branching and state copies are inside. The Rust calls cross a C ABI.
+* Limit 1 includes constructing one grid whenever a solution exists. The
+  runner checks every returned grid against the clues and all 27 units.
+  Limit 2 counts up to two without requesting witnesses.
+* The driver checks every result byte across engines and rounds. It also
+  checks that limit 1 agrees with limit 2 on existence. In the CSV, the
+  `one` column at limit 1 means solvable. At limit 2 it means unique.
+
+## Solver design
+
+A digit in a band maps its three boxes to three distinct local rows.
+A stack gives the same constraint for columns. Each of six 64-bit words
+records the six possible permutations for all nine digits. Nine boxes
+store candidates in 10-bit lanes. The recursive state occupies 160 bytes
+on ARM64.
+
+Clues in a box contribute forbidden lines together. Propagation visits
+groups of three boxes that share neither a band nor a stack. Each changed
+box applies naked and hidden singles and updates both perpendicular
+permutation domains. Three digits confined to one local line fill its
+three cells.
+
+At a branch point, the solver looks for digits whose row choices also
+restrict columns, or vice versa. For example, if a digit occurs in several
+rows but at most once in each column, eliminating a row eliminates every
+column it occupied. The score rewards this interaction in up to two boxes.
+It also considers unresolved digits, permutation counts and the difference
+between the two largest open-digit counts. The score affects only the
+order of search.
+
+A permutation and its complement partition the solutions. Once all six
+domains are fixed, every digit has both coordinates in every box. If two
+digits are absent from the clues, exchanging them in a completed grid
+yields a second witness.
+
+## Verification and profiling
+
+```sh
+make test
+make sanitize
+make profile PUZZLES=data/tdoku/p6 LIMIT=2 SECONDS_TO_SAMPLE=10
+```
+
+[Packed tests](packed_test.c) cover all 512³ lane triples, all 512 single-digit
+box patterns, projections and queue merging. [Exact cover](test.c) checks
+both limits with and without witnesses, including contradictory, unique and
+multiple-solution cases. The profiler counts operations in a separate build
+and samples optimized code with SIGPROF. Inlining makes line attribution
+approximate.
+
+A separate [generator](holdout.c) creates 2,048 puzzles without calling the
+production solver. It fills random grids and removes clues while preserving
+uniqueness with independent exact cover. Every eighth puzzle loses one
+more clue, and the next receives a locally legal wrong clue. The set was
+frozen before tuning and has now been used for verification.
+
+```sh
+make sanitize
+cc -std=c17 -O3 engine/holdout.c engine/sudoku.c -o engine/build/generate
+engine/build/generate > engine/build/holdout
+shasum -a 256 engine/build/holdout
+engine/build/sanitize engine/build/holdout
+```
+
+Expected SHA-256 is `ed2507fd5c9b6fdfcf1ec1d57f9f3bb832caae507c16433e2c959cfe6e5b8ce6`.
+The sanitizer executable also runs its built-in cases.
