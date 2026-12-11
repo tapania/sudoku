@@ -17,7 +17,7 @@ checkout() {
 fd=$(checkout rocketbombs/fastdoku 93250e411ae862cded2a21f8ebd397882485458b)
 rk=$(checkout Rkcr7/autoresearch-sudoku 6572d08a00a1fb6938b0cc493d22772f8f903fed)
 rs=$(checkout Emerentius/sudoku b3f8f46945fe3ac78e49d32162e8ef7ed12a99c6)
-cpu=${BENCH_CPU:-native}
+cpu=native
 export RUSTFLAGS="-C target-cpu=$cpu -C panic=abort -C embed-bitcode=yes"
 # Let Cargo resolve the whole graph. Recent Cargo versions may emit
 # dependency metadata separately from rlibs, which breaks direct rustc links.
@@ -48,5 +48,5 @@ case $(uname -s) in
     *) lib="$lib.so" ;;
 esac
 for engine in triad auto_fd jcz rust_sudoku rkcr7; do
-    cc -std=c17 -O3 -march="$cpu" -Dsudoku_solve="$engine" engine/tdoku_bench.c "$lib" -o "$build/tdoku/$engine"
+    cc -std=c17 -O3 -flto -march="$cpu" -Dsudoku_solve="$engine" engine/tdoku_bench.c "$lib" -o "$build/tdoku/$engine"
 done

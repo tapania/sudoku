@@ -1,12 +1,13 @@
 """Reproduce the full single-threaded Tdoku comparison from the repository root."""
 import argparse
 import hashlib
-import os
 from pathlib import Path
 import platform
 import re
 import shutil
 import subprocess
+import sys
+from tempfile import TemporaryDirectory
 import urllib.request
 import zipfile
 
@@ -52,12 +53,12 @@ def source(repo, path, target):
     shutil.copyfile(cached, target)
 
 
-def build(baseline):
+def build(baseline, native):
     for path in ["include/tdoku.h", "src/solver_dpll_triad_simd.cc", "src/bitutil.h",
                  "src/simd_vectors.h", "src/util.cc", "src/util.h"]:
         source(TDOKU, path, BUILD / path)
-    flags = ["-O3", "-march=" + os.getenv("BENCH_CPU", "native")]
-    if os.getenv("BENCH_LTO") == "1":
+    flags = ["-O3", "-march=native"]
+    if native:
         flags.append("-flto")
     simd = []
     if platform.machine().lower() in ("arm64", "aarch64"):
@@ -77,45 +78,74 @@ def build(baseline):
         commands.append([*cc, baseline.resolve(), "../../tdoku_bench.c", "-o", "before"])
     for cmd in commands:
         subprocess.run(cmd, cwd=BUILD, check=True)
+    if native:
+        subprocess.run(["sh", "engine/native.sh"], check=True, stdout=sys.stderr)
 
 
-def compare(rounds, sets, baseline):
+# Rotate the engines between contiguous blocks so clock drift is shared.
+# The same record order is preserved within every complete engine pass.
+BLOCK = 65536
+RUST = ["triad", "auto_fd", "jcz", "rust_sudoku", "rkcr7"]
+
+
+def measure(engine, limit, puzzle, output):
+    cmd = [BUILD / engine, str(limit), puzzle, output]
+    row = subprocess.check_output(cmd, text=True).strip().rsplit(",", 7)
+    return float(row[3]), output.read_bytes()
+
+
+def compare(rounds, sets, baseline, native):
+    engines = ["packed", "tdoku"]
+    if native:
+        engines += RUST
+    if baseline:
+        engines.append("before")
     print("engine,corpus,limit,records,seconds,us_per_grid,zero,one,two,round", flush=True)
-    for i in sets:
-        size = COUNTS[i]
-        puzzle = DATA / f"p{i}"
-        expected = {}
-        for r in range(rounds):
-            for k in (1, 2):
-                order = ["packed", "tdoku"]
-                if baseline:
-                    order.insert(0, "before")
-                if (r + k) % 2:
-                    order.reverse()
-                for engine in order:
-                    output = BUILD / f"{engine}.bin"
-                    row = subprocess.check_output([BUILD / engine, str(k), puzzle, output], text=True)
-                    counts = output.read_bytes()
-                    if len(counts) != size or counts != expected.setdefault(k, counts):
-                        raise ValueError(f"Count mismatch for {puzzle}, limit {k}, {engine}")
-                    print(f"{engine},p{i}," + row.strip().split(",", 2)[2] + f",{r+1}", flush=True)
-        if expected[1] != expected[2].replace(b"\x02", b"\x01"):
-            raise ValueError(f"Inconsistent limits for {puzzle}")
+    with TemporaryDirectory(dir=BUILD) as tmp:
+        puzzle, output = Path(tmp) / "grids", Path(tmp) / "counts"
+        for i in sets:
+            size = COUNTS[i]
+            expected = {}
+            for r in range(rounds):
+                for k in (1, 2):
+                    order = [e for e in engines if k == 1 or e != "rkcr7"]
+                    seconds = dict.fromkeys(order, 0.0)
+                    if (r + k) % 2:
+                        order.reverse()
+                    with (DATA / f"p{i}").open("rb") as source:
+                        for start in range(0, size, BLOCK):
+                            n = min(size - start, BLOCK)
+                            puzzle.write_bytes(source.read(82*n))
+                            offset = (start // BLOCK + r) % len(order)
+                            for engine in order[offset:] + order[:offset]:
+                                elapsed, counts = measure(engine, k, puzzle, output)
+                                key = (k, start)
+                                if len(counts) != n or counts != expected.setdefault(key, counts):
+                                    raise ValueError(f"Mismatch on p{i} limit {k}, {engine}, block {start}")
+                                seconds[engine] += elapsed
+                            if k == 2 and expected[1, start] != counts.replace(b"\x02", b"\x01"):
+                                raise ValueError(f"Inconsistent limits on p{i}, block {start}")
+                            if size > BLOCK:
+                                print(f"p{i} round {r+1} limit {k} checked {start+n}/{size}",
+                                      file=sys.stderr, flush=True)
+                    counts = b"".join(expected[k, j] for j in range(0, size, BLOCK))
+                    tally = ",".join(str(counts.count(c)) for c in range(3))
+                    for engine, elapsed in seconds.items():
+                        print(f"{engine},p{i},{k},{size},{elapsed:.9f},{elapsed*1e6/size:.6f},"
+                              f"{tally},{r+1}", flush=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prepare", action="store_true", help="only download and extract puzzles")
-    parser.add_argument("--build-only", action="store_true", help="use prepared data and build runners only")
+    parser.add_argument("--native", action="store_true", help="add pinned native Rust solvers and enable LTO")
     parser.add_argument("--rounds", default=1, type=int)
     parser.add_argument("--sets", type=int, nargs="+", choices=range(9), default=range(9))
     parser.add_argument("--baseline", type=Path, help="previous sudoku.c with its headers nearby")
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error("rounds must be positive")
-    if not args.build_only:
-        prepare()
+    prepare()
     if not args.prepare:
-        build(args.baseline)
-        if not args.build_only:
-            compare(args.rounds, args.sets, args.baseline)
+        build(args.baseline, args.native)
+        compare(args.rounds, args.sets, args.baseline, args.native)
