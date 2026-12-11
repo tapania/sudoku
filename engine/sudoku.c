@@ -241,10 +241,12 @@ static int search(State *s, unsigned pending, int limit, uint8_t *out) {
         unsigned p = link[k], q = link[k+step], t = link[k+2*step];
         unsigned one = choices & (p | q | t);
         unsigned two = choices & majority(p,q,t);
-        // Prefer links in two boxes, then one. Break ties with fewer
+        // Reward links in up to two boxes. Favor bands with fewer
         // unresolved digits and a larger gap between the two most open
-        // boxes. These empirical weights only order the search.
-        int cost = 2*count + middle - high - 24*((one != 0) + (two != 0));
+        // boxes. Penalize wide permutation domains to avoid splitting
+        // loose bands too early. These weights only order the search.
+        int width = __builtin_popcountll(v);
+        int cost = 2*count + middle - high + width/4 - 24*((one != 0) + (two != 0));
         if (!choices) cost = 100;
         if (cost < score) {
             best = i;
