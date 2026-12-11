@@ -65,13 +65,36 @@ static void test_queue(void) {
             }
             if (queue != expected ||
                 memcmp(batched.band, serial.band, sizeof serial.band) ||
-                memcmp(batched.open, serial.open, sizeof serial.open) ||
                 memcmp(batched.box, serial.box, sizeof serial.box)) abort();
         }
     }
 }
 
+// Every possible pattern for one digit, independently counted by line.
+static void test_hints(void) {
+    for (unsigned mask=0; mask<512; mask++) {
+        Box boxes[9] = {0};
+        unsigned rows[3] = {0}, cols[3] = {0}, link[18], open[9];
+        for (unsigned i=0; i<9; i++) if (mask & (1u<<i)) {
+            rows[i/3]++;
+            cols[i%3]++;
+            for (unsigned k=0; k<9; k++)
+                boxes[k].row[i/3] |= (1u<<k) << (10*(i%3));
+        }
+        branch_hints(boxes, link, open);
+        int nr = !!rows[0] + !!rows[1] + !!rows[2];
+        int nc = !!cols[0] + !!cols[1] + !!cols[2];
+        int n = __builtin_popcount(mask);
+        for (unsigned k=0; k<9; k++) {
+            if (open[k] != (n>1) ||
+                link[k] != (nr>1 && nc==n ? 1u<<k : 0) ||
+                link[k+9] != (nc>1 && nr==n ? 1u<<k : 0)) abort();
+        }
+    }
+}
+
 int main(void) {
+    test_hints();
     test_queue();
     test_permutations();
     for (unsigned i = 0; i < 512; i++) {

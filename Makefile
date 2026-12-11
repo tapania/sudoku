@@ -43,7 +43,7 @@ test: sudoku engine/build/test engine/build/packed-test
 	@printf 'bad\n' | ./sudoku 2>/dev/null; test $$? = 2
 
 sanitize: | engine/build
-	$(CC) -std=c17 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all $(ENGINE) engine/test.c -o engine/build/sanitize
+	$(CC) -std=c17 -O1 -g -DSUDOKU_SANITIZE -fsanitize=address,undefined -fno-sanitize-recover=all $(ENGINE) engine/test.c -o engine/build/sanitize
 	engine/build/sanitize data/puzzles.tsv data/te3.tsv data/edges.tsv
 
 engine/build/closure: engine/main.c $(ENGINE) $(HEADERS) | engine/build

@@ -13,25 +13,26 @@ typedef struct { Triple row[3]; } Box;
 typedef struct {
     Band band[6];
     Box box[9];
-    uint8_t open[9];  // branch estimates only, never used for elimination
 } State;
 
-static inline Triple rotate(Triple x) {
-    return (x >> 10) | ((x & ALL) << 20);
+static inline Triple other_lines(Triple x) {
+    return ((x >> 10) | (x << 10) | (x >> 20) | (x << 20)) & FULL;
 }
 
 static inline Triple project(Band b, unsigned i) {
     Triple f = b & FULL, r = b >> 30;
     if (i == 0) return f | r;
-    if (i == 2) return rotate(f) | rotate(rotate(r));
-    return rotate(rotate(f)) | rotate(r);
+    // Opposite cyclic shifts. Mask once after combining the two directions.
+    if (i == 2) return ((f>>10) | (f<<20) | (r>>20) | (r<<10)) & FULL;
+    return ((f>>20) | (f<<10) | (r>>10) | (r<<20)) & FULL;
 }
 
 static inline Band lift(Triple x, unsigned i) {
     if (i == 0) return BOTH * x;
-    Triple a = rotate(x), b = rotate(a);
-    if (i == 2) return b | ((Band)a << 30);
-    return a | ((Band)b << 30);
+    // The second copy supplies the wraparound bits for both rotations.
+    Band p = BOTH * x;
+    unsigned shift = i * 10;
+    return ((p >> shift) & FULL) | ((p << shift) & ((Band)FULL << 30));
 }
 
 static inline unsigned fold(Triple x) {
@@ -56,7 +57,7 @@ static inline Triple singles(Triple x) {
 // remove every other digit from that line. With four or more confined
 // digits there is no solution, so this restriction remains sound.
 static inline Triple capacity(Triple x) {
-    Triple others = rotate(x) | rotate(rotate(x));
+    Triple others = other_lines(x);
     Triple only = x & ~others;
     Triple remaining = only & (only + FULL);
     remaining &= remaining + FULL;
@@ -89,15 +90,12 @@ static __attribute__((always_inline)) inline int visit(State *s, unsigned k, uns
         // A bit is repeated if present in a different column or in
         // multiple cells of this column. The remaining bits are hidden
         // singles. Conflicting assertions cannot pass the leaf check.
-        Triple repeated = (a & b) | ((a | b) & c) | rotate(u) | rotate(rotate(u));
+        Triple repeated = (a & b) | ((a | b) & c) | other_lines(u);
         Triple x = singles(a) | (a & ~repeated);
         Triple y = singles(b) | (b & ~repeated);
         Triple z = singles(c) | (c & ~repeated);
         Triple forced = x | y | z;
-        // Reuse the singles pass. New singles created by this pass
-        // need not be reflected in the estimate until the next visit.
-        s->open[k] = 9 - __builtin_popcount(fold(forced));
-        Triple keep = ~(forced | rotate(forced) | rotate(rotate(forced)));
+        Triple keep = ~(fold(forced) * ONE);
         Triple fx = present(x), fy = present(y), fz = present(z);
         Triple na = x | (a & keep & ~(fx - (fx >> 9)));
         Triple nb = y | (b & keep & ~(fy - (fy >> 9)));
@@ -155,6 +153,35 @@ static inline unsigned unresolved(Band v) {
     return fold((f & r) | (u & (u >> 10)) | (u & (u >> 20)));
 }
 
+// Mark the earlier lane of every pair sharing a digit. Fold to get a digit set.
+static inline Triple repeated_lanes(Triple x) {
+    return x & ((x >> 10) | (x >> 20));
+}
+
+static inline unsigned majority(unsigned a, unsigned b, unsigned c) {
+    return (a & b) | ((a | b) & c);
+}
+
+// A horizontal decision is especially useful when the digit spans rows
+// and each candidate column supports only one row. Removing a row then
+// removes its columns too. Transpose the test for vertical decisions.
+// Compute these hints only at branch points, never inside propagation.
+static inline void branch_hints(const Box boxes[9], unsigned link[18], unsigned open[9]) {
+#if defined(__clang__) && !defined(SUDOKU_SANITIZE)
+#pragma clang loop vectorize_width(4) interleave_count(1)
+#endif
+    for (unsigned k=0; k<9; k++) {
+        Triple a = boxes[k].row[0], b = boxes[k].row[1], c = boxes[k].row[2];
+        unsigned rows = majority(fold(a), fold(b), fold(c));
+        unsigned cols = fold(repeated_lanes(a | b | c));
+        unsigned same_col = fold(majority(a, b, c));
+        unsigned same_row = fold(repeated_lanes(a) | repeated_lanes(b) | repeated_lanes(c));
+        link[k] = rows & ~same_col;
+        link[k+9] = cols & ~same_row;
+        open[k] = __builtin_popcount(rows | cols);
+    }
+}
+
 // @step Queue and recursion
 static int search(State *s, unsigned pending, int limit, uint8_t *out) {
     COUNT(NODES);
@@ -165,24 +192,11 @@ static int search(State *s, unsigned pending, int limit, uint8_t *out) {
             !visit_group(s, &pending, 1, 5, 6) ||
             !visit_group(s, &pending, 2, 3, 7)) return 0;
     }
-    // @step Branch selection
-    // Two distinct permutations differ in at least two boxes. Favor
-    // bands where even the two tightest boxes have few open digits.
-    // The score is at most 9 + 2*(9+9). It only changes search order.
-    unsigned best = 6, score = 46, digits = 0;
-    for (unsigned i=0; i<6; i++) {
-        Band v = s->band[i];
-        if (__builtin_popcountll(v) <= 9) continue;
-        unsigned two = unresolved(v);
-        unsigned first = i < 3 ? 3*i : i-3, step = i < 3 ? 1 : 3;
-        unsigned a = s->open[first], b = s->open[first+step], c = s->open[first+2*step];
-        unsigned largest = a > b ? a : b;
-        if (c > largest) largest = c;
-        unsigned cost = __builtin_popcount(two) + 2*(a+b+c-largest);
-        if (cost < score) { best=i; score=cost; digits=two; }
-    }
     // @step Solution extraction
-    if (best == 6) {
+    // At a fixed point every digit has at least one permutation per band.
+    unsigned total = 0;
+    for (unsigned i=0; i<6; i++) total += __builtin_popcountll(s->band[i]);
+    if (total == 54) {
         // Both coordinates of every digit are fixed. Every box must
         // still cover all nine digits and have exactly one per cell.
         for (unsigned k=0; k<9; k++) {
@@ -196,15 +210,51 @@ static int search(State *s, unsigned pending, int limit, uint8_t *out) {
         COUNT(SOLUTIONS);
         return 1;
     }
+    // @step Branch selection
+    unsigned link[18], open[9];
+    branch_hints(s->box, link, open);
+    unsigned best = 0, digits = 0;
+    int score = 100;
+#ifdef __clang__
+#pragma clang loop unroll(full)
+#endif
+    for (unsigned i=0; i<6; i++) {
+        Band v = s->band[i];
+        unsigned choices = unresolved(v);
+        int count = __builtin_popcount(choices);
+
+        // Prefer a two-way split within each band. A third permutation
+        // needs three offsets or a repeated offset plus another offset.
+        Triple f = v & FULL, r = v >> 30, u = f | r;
+        unsigned a = u & ALL, b = (u >> 10) & ALL, c = u >> 20;
+        unsigned more = (a & b & c) | (fold(f & r) & majority(a,b,c));
+        if (choices & ~more) choices &= ~more;
+
+        unsigned k = i < 3 ? 3*i : i-3, step = i < 3 ? 1 : 3;
+        int x = open[k], y = open[k+step], z = open[k+2*step];
+        int high = x > y ? x : y, low = x < y ? x : y;
+        if (z > high) high = z;
+        if (z < low) low = z;
+        int middle = x+y+z-low-high;
+
+        if (i >= 3) k += 9;
+        unsigned p = link[k], q = link[k+step], t = link[k+2*step];
+        unsigned one = choices & (p | q | t);
+        unsigned two = choices & majority(p,q,t);
+        // Prefer links in two boxes, then one. Break ties with fewer
+        // unresolved digits and a larger gap between the two most open
+        // boxes. These empirical weights only order the search.
+        int cost = 2*count + middle - high - 24*((one != 0) + (two != 0));
+        if (!choices) cost = 100;
+        if (cost < score) {
+            best = i;
+            score = cost;
+            digits = two ? two : one ? one : choices;
+        }
+    }
     // @step Branch setup
     COUNT(BRANCHES);
     Band band = s->band[best];
-    // Prefer a two-way choice. Three or more options require either
-    // three distinct offsets or a repeated offset plus another offset.
-    Triple f = band & FULL, r = band >> 30, u = f | r;
-    unsigned a=u&ALL, b=(u>>10)&ALL, c=u>>20;
-    unsigned more = (a & b & c) | (fold(f & r) & ((a&b)|((a|b)&c)));
-    if (digits & ~more) digits &= ~more;
     Band opts = band & ((digits & -digits) * (BOTH * ONE));
     Band bit = opts & -opts;
     unsigned dirty = best < 3 ? 7u << (best*3) : 73u << (best-3);
@@ -253,8 +303,8 @@ int sudoku_solve(const uint8_t p[81], int limit, uint8_t *out) {
         }
         // Force a first visit even for a fully clued box.
         s.box[k].row[0] |= 0x80000000u;
-        s.band[i] &= ~lift(rotate(rows) | rotate(rotate(rows)), j);
-        s.band[3+j] &= ~lift(rotate(cols) | rotate(rotate(cols)), i);
+        s.band[i] &= ~lift(other_lines(rows), j);
+        s.band[3+j] &= ~lift(other_lines(cols), i);
     }
     // @step Digit symmetry
     // A clue in a band allows just one forward offset for its digit.
