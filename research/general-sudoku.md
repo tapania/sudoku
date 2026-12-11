@@ -1,13 +1,87 @@
 # Generalized Sudoku
 
-The [C solver](../engine/sudoku.c) targets 9×9. Two ideas survive larger
-boards. Matching gives exact local permutation support in polynomial time.
-Partitioning the digits that cross a cut gives an exact counting algorithm,
-although the number of partitions can still be prohibitive.
+The [production solver](../engine/sudoku.c) targets 9×9. The
+[generalized experiments](general/README.md) cover three different goals.
+Search classifies puzzles through 36×36, parity gives a tighter bound for
+exact counting, and matching filters locally impossible placements.
 
 Write `n` for the box side, `s = n²` for the grid width, `N = n⁴` for
 the cell count and `b` for the blanks. All asymptotics concern growing
-boards. The measurements below come from separate exploratory prototypes.
+boards.
+
+## Classification with conflict learning
+
+The [research solver](general/README.md) maintains four exactly-one groups
+per placement. It can replace several earlier candidate eliminations in a
+conflict with the placement that implied them. For example, choosing a 7
+in a row excludes every other 7 there. Citing that single choice instead
+of three exclusions saves space but can weaken the learned constraint.
+This is standard resolution. The experiment asks whether doing it eagerly
+pays for itself in Sudoku.
+
+We used the same twenty public puzzles per size described below. The first
+ten were development inputs. The last ten were reserved for this comparison,
+although all twenty appeared in the earlier propagation study. The task
+was to classify each board and return up to two witnesses. Every returned
+grid matched its public solution and passed an independent Sudoku check.
+
+[Three-second run](general/confirmation.csv), ten boards per size. The
+first two columns are median milliseconds to finish. For the larger
+boards the entries are **finished classifications / boards with a witness**.
+A timeout with one witness leaves uniqueness open.
+
+| Configuration | 9×9 ms | 16×16 ms | 25×25 | 36×36 |
+|---|---:|---:|---:|---:|
+| 0 · conflict learning | 0.048 | 2.40 | 1 / 1 | 0 / 0 |
+| 1 · add locked candidates | 0.062 | 2.14 | 1 / 1 | 0 / 1 |
+| 2 · resolve peer eliminations | 0.048 | 1.40 | 4 / 5 | 2 / 2 |
+| 3 · both changes | 0.060 | 1.39 | 3 / 5 | 1 / 2 |
+| Z3, pairwise SAT encoding | 9.85 | 29.14 | 1 / 5 | 0 / 5 |
+
+On 25×25 the mean number of learned literals per analyzed conflict fell
+from 63.9 to 20.9 between modes 0 and 2, pooling all conflicts including
+timeouts. On 36×36 it fell from 62.0 to 20.5. The change also affects
+branching activity. The ablation measures their combined effect. Adding
+locked candidates to mode 2 produced no convincing further gain.
+
+The three-second limit censored most large runs. We extended it **after**
+seeing those results. In the [12-second follow-up](general/extended.csv)
+on the same ten 36×36 boards, all three configurations proved uniqueness
+on the same nine. Median times over all ten, charging the limit for timeouts,
+were 4.69 s for mode 2, 6.61 s for mode 3 and 8.48 s for Z3. Mode 2 and
+Z3 found witnesses on all ten. A separate mode 2 rerun of board 18 with
+60 seconds available proved uniqueness in 12.06 s after 243,658 conflicts.
+The original timeout stays in the table. On development boards 1–10,
+mode 3 separately finished all ten in 2.97–8.80 s.
+
+Apple ARM64, Apple Clang 21, C++17 with `-O3`, Z3 4.15.4. One trial per
+board and configuration. C++ timing starts after reading a line and
+includes initialization, search and witness reconstruction. The independent
+[Z3 check](general/z3check.py) includes Python encoding and process startup
+and uses a fresh process for the blocking query. C++ reuses learned clauses.
+The Z3 numbers measure that particular workflow, especially on small boards.
+Verification is outside both timers. Other jobs overlapped parts of the
+runs, including the three concurrent follow-up processes. The replay script
+runs them sequentially. This small, previously exposed sample cannot
+establish a solver ranking. A useful next test would compare against
+incremental SAT and a constraint solver on fresh puzzles, timing first
+witness and uniqueness separately.
+
+## Counting without enumerating cuts
+
+The [proof and implementation](general/counting.md) give an uncapped,
+polynomial-space counting bound of $O^*(2^{N-2s+2n-1})$ for all box sides.
+It improves on the geometric bound below. Enforce odd coverage on only
+the free blank coordinates of the unit incidence matrix. The total
+number of placements is exactly the number of blanks, so every odd
+coverage is one. A second parity check reduces each digit's contribution
+to permanents of matrices of order at most $n$. Digits with at most two
+possible positions in every missing unit can instead be eliminated by
+binary linear algebra. If all digits qualify, exact counting is polynomial.
+
+The general bound remains exponential. Even an empty 9×9 has exponent
+68. The counter is a reference implementation for checking the mathematics,
+separate from the timed search above.
 
 ## Keep the edges of possible permutations
 
@@ -144,58 +218,3 @@ any size. It does not require the papers' sparsification algorithms.
 The [9×9 implementation](../engine/sudoku.c) uses this only when asked
 for up to two solutions. A uniquely solvable puzzle can never trigger it.
 The choice of second witness may differ from ordinary depth-first search.
-
-### Timing and replay
-
-Compared with [ecc98d4](https://github.com/tapania/sudoku/tree/ecc98d4)
-on ARM64 with Apple Clang 21. The new build also detects repeated
-permutation offsets with packed bit operations. The table shows median
-µs per classification including both witnesses, across four link orders
-with 13 alternating timed batches each. Parsing and checks were untimed.
-
-| Input | Grids | Before | After |
-|---|---:|---:|---:|
-| Remove two symbols from T&E(3) puzzles | 3,600 | 2.580 | 2.406 |
-| Remove two symbols from completed grids | 3,600 | 0.778 | 0.652 |
-| Unmodified additional T&E(3) puzzles | 400 | 11.908 | 11.880 |
-
-The first two rows deliberately trigger the symmetry rule. The last row
-does not. On separate single-build first-solution runs, 49,151 17-clue
-puzzles took 1.101 → 1.102 µs and 1,465 MagicTour puzzles took
-2.709 → 2.647 µs. Small differences varied with binary layout.
-
-To regenerate the two constructed sets from the repo root, use a checkout
-with the baseline commit in its history. The standard bench runs nine
-rounds in one link order.
-
-```sh
-make
-python3 - <<'PY'
-from itertools import combinations
-from pathlib import Path
-from subprocess import check_output
-
-Path("engine/build").mkdir(exist_ok=True)
-
-source = "data/te3.tsv"
-solved = check_output(["./sudoku", "--first", source], text=True)
-for name, text in [("stripped", Path(source).read_text()), ("completed", solved)]:
-    with open("engine/build/" + name + ".txt", "w") as out:
-        for record in text.splitlines():
-            grid = record.split()[-1]
-            for pair in combinations("123456789", 2):
-                print("".join("." if d in pair else d for d in grid), file=out)
-PY
-make bench BASELINE=ecc98d4 PUZZLES=engine/build/stripped.txt
-make bench BASELINE=ecc98d4 PUZZLES=engine/build/completed.txt
-```
-
-Other trials did not justify changes. The minimum-degree rule from
-[container construction](https://arxiv.org/abs/2612.05927) motivated
-breaking ties by how many bands still had a choice for each digit. This
-proxy gave no consistent gain. Skipping unchanged projections cut visits
-from 196,878 to 168,845 on 400 hard first solutions but left time flat.
-The converse capacity rule (three possible digits for three cells)
-also cost more than it saved. The matching criterion for
-[partial Sudoku rectangles](https://arxiv.org/abs/1107.2634) assumes a
-specific clue geometry, so it cannot certify arbitrary partial boards.
