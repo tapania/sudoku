@@ -1,6 +1,7 @@
 """Reproduce the full single-threaded Tdoku comparison from the repository root."""
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import platform
 import re
@@ -55,7 +56,9 @@ def build(baseline):
     for path in ["include/tdoku.h", "src/solver_dpll_triad_simd.cc", "src/bitutil.h",
                  "src/simd_vectors.h", "src/util.cc", "src/util.h"]:
         source(TDOKU, path, BUILD / path)
-    flags = ["-O3", "-march=native"]
+    flags = ["-O3", "-march=" + os.getenv("BENCH_CPU", "native")]
+    if os.getenv("BENCH_LTO") == "1":
+        flags.append("-flto")
     simd = []
     if platform.machine().lower() in ("arm64", "aarch64"):
         source(NEON, "sse2neon.h", BUILD / "include/sse2neon.h")
@@ -67,7 +70,7 @@ def build(baseline):
         [*cxx, *simd, "-c", "src/solver_dpll_triad_simd.cc", "-o", "td.o"],
         [*cxx, "-c", "src/util.cc", "-o", "util.o"],
         [*cc, "-DUSE_TDOKU", "-Iinclude", "-c", "../../tdoku_bench.c", "-o", "runner.o"],
-        ["c++", "runner.o", "td.o", "util.o", "-o", "tdoku"],
+        ["c++", *flags, "runner.o", "td.o", "util.o", "-o", "tdoku"],
         [*cc, "../../sudoku.c", "../../tdoku_bench.c", "-o", "packed"],
     ]
     if baseline:
@@ -103,13 +106,16 @@ def compare(rounds, sets, baseline):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prepare", action="store_true", help="only download and extract puzzles")
+    parser.add_argument("--build-only", action="store_true", help="use prepared data and build runners only")
     parser.add_argument("--rounds", default=1, type=int)
     parser.add_argument("--sets", type=int, nargs="+", choices=range(9), default=range(9))
     parser.add_argument("--baseline", type=Path, help="previous sudoku.c with its headers nearby")
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error("rounds must be positive")
-    prepare()
+    if not args.build_only:
+        prepare()
     if not args.prepare:
         build(args.baseline)
-        compare(args.rounds, args.sets, args.baseline)
+        if not args.build_only:
+            compare(args.rounds, args.sets, args.baseline)
