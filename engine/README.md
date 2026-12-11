@@ -14,9 +14,10 @@ to one local line fill its three cells and exclude every other digit.
 Search favors bands with few unresolved digits, then digits with two options.
 A permutation and its complement partition the solutions. Every branch
 removes at least one option. Once all six sets are fixed, both coordinates
-of each digit in each box are fixed. The second distinct leaf proves
-multiplicity. Skipping further deductions can increase search without
-losing solutions.
+of each digit in each box are fixed. Normally a second leaf proves
+multiplicity. If two digits are absent from the clues, exchanging them
+in the first solution provides a second witness immediately. The
+`SYMMETRY` counter records how often this shortcut succeeds.
 
 ## Profile and verify
 
@@ -35,18 +36,19 @@ Both targets accept `PUZZLES=path`. The benchmark requires Git history.
 
 `make test` checks queue merging, single-digit permutations, all 512³
 packed triples and both limits against independent exact cover. The
-extended ASan and UBSan run passed 681 unsatisfiable, 6,332 unique and
-1,321 multiple records, including transformations and duplicates.
+extended ASan and UBSan run passed 682 unsatisfiable, 6,341 unique and
+1,823 multiple records, including transformations and duplicates.
 
 ## ARM64 comparison
 
+Baseline before the [digit symmetry change](../research/general-sudoku.md#transfer-to-99).
 Median µs/grid, macOS ARM64, Apple Clang 21 and Rust 1.93, native CPU,
 one thread. Nine shuffled batch rounds after warm-up. First includes
 grid construction. Counting stops at two and omits witnesses. Parsing
 and independent validation are outside the timer. External is the best
 external median per corpus and task. RKCR7 supports first only.
 
-| Corpus | Task | Current | a8afed6 | External |
+| Corpus | Task | Packed | a8afed6 | External |
 |---|---|---:|---:|---:|
 | T&E(3), 400 additional grids | First | 6.385 | 8.169 | 9.657 rust_sudoku |
 | | Count | 11.989 | 14.832 | 21.560 rust_sudoku |

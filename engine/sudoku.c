@@ -139,6 +139,16 @@ static __attribute__((always_inline)) inline int visit_group(
     return 1;
 }
 
+// @step Branch selection
+static inline unsigned unresolved(Band v) {
+    Triple f = v & FULL, r = v >> 30;
+    // A digit repeats at the same offset in opposite directions,
+    // or at two different offsets in either direction.
+    Triple u = f | r;
+    return fold((f & r) | (u & (u >> 10)) | (u & (u >> 20)));
+}
+
+// @step Queue and recursion
 static int search(State *s, unsigned pending, int limit, uint8_t *out) {
     COUNT(NODES);
 
@@ -157,11 +167,7 @@ static int search(State *s, unsigned pending, int limit, uint8_t *out) {
         Band v=s->band[i];
         unsigned n = __builtin_popcountll(v);
         if (n <= 9) continue;
-        Triple f=v&FULL, r=v>>30;
-        unsigned both = fold(f) & fold(r);
-        Triple u = f | r;
-        unsigned a=u&ALL, b=(u>>10)&ALL, c=u>>20;
-        unsigned two = both | (a & b) | ((a | b) & c);
+        unsigned two = unresolved(v);
         unsigned cost = __builtin_popcount(two)*8 + n;
         if (cost < score) { best=i; score=cost; digits=two; }
     }
@@ -221,6 +227,26 @@ int sudoku_solve(const uint8_t p[81], int limit, uint8_t *out) {
         *row &= ~((ALL ^ d) << (10*(c%3)));
         s.band[i] &= lift(FULL ^ (d*ONE ^ (d << (10*(r%3)))),j);
         s.band[3+j] &= lift(FULL ^ (d*ONE ^ (d << (10*(c%3)))),i);
+    }
+    // @step Digit symmetry
+    // A clue in a band allows just one forward offset for its digit.
+    // Two distinct forward offsets surviving in all three horizontal
+    // bands therefore identify exactly the digits absent from the clues.
+    Band common = s.band[0] & s.band[1] & s.band[2];
+    unsigned absent = common & (common >> 10) & ALL;
+    unsigned rest = absent & (absent - 1);
+    if (limit == 2 && rest) {
+        // Swapping two absent digits preserves the clues. Establish
+        // existence first, since the puzzle may still be inconsistent.
+        if (!search(&s, 511, 1, out)) return 0;
+        if (out) {
+            unsigned a = 1 + __builtin_ctz(absent), b = 1 + __builtin_ctz(rest);
+            for (unsigned i = 0; i < 81; i++)
+                out[81+i] = out[i] == a ? b : out[i] == b ? a : out[i];
+        }
+        COUNT(SYMMETRY);
+        COUNT(SOLUTIONS);
+        return 2;
     }
     return search(&s, 511, limit, out);
 }

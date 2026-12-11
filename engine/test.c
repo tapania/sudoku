@@ -108,6 +108,17 @@ int main(int argc, char **argv) {
     if (sudoku_solve(p, 0, NULL) != -1 || sudoku_solve(p, 3, NULL) != -1) return 1;
     for (int i = 0; i < 81; i++) solved[i] = (i/9*3+i/27+i%9)%9+1;
     check(solved);
+    // Exercise every set of absent digits, including the one-digit boundary.
+    for (unsigned mask = 1; mask < 512; mask++) {
+        for (int i = 0; i < 81; i++)
+            p[i] = mask & (1u << (solved[i]-1)) ? 0 : solved[i];
+        check(p);
+    }
+    // 8 and 9 are interchangeable, but 1 has no place in the first row.
+    memset(p, 0, sizeof p);
+    for (int i = 0; i < 6; i++) p[i] = i+2;
+    p[15] = 1;
+    check(p);
     memset(p, 1, sizeof p);
     check(p);
     // Duplicate-free contradiction. The last cell of row one needs 9.

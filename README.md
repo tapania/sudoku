@@ -23,4 +23,4 @@ make profile    # operation counts and sampled CPU time
 make ablate     # compare one local pass with repeated passes
 ```
 
-[C API](engine/sudoku.h) · [Benchmarks and profiling](engine/README.md) · [Research history](HISTORY.md)
+[C API](engine/sudoku.h) · [Benchmarks and profiling](engine/README.md) · [Generalized Sudoku](research/general-sudoku.md) · [Research history](HISTORY.md)

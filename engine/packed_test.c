@@ -18,6 +18,7 @@ static void test_permutations(void) {
                 lines |= (Triple)ALL << (10*perm[j][i]);
             }
             if (project(b,i) != lines) abort();
+            if (unresolved(b) != (__builtin_popcount(mask) >= 2 ? ALL : 0)) abort();
         }
         for (unsigned mask = 0; mask < 8; mask++) {
             Band b = 0;
