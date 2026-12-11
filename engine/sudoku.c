@@ -10,7 +10,11 @@ typedef uint64_t Band;
 enum { ALL = 511, ONE = 1 + (1<<10) + (1<<20), FULL = ALL * ONE };
 #define BOTH (UINT64_C(1) + (UINT64_C(1)<<30))
 typedef struct { Triple row[3]; } Box;
-typedef struct { Band band[6]; Box box[9]; } State;
+typedef struct {
+    Band band[6];
+    Box box[9];
+    uint8_t open[9];  // branch estimates only, never used for elimination
+} State;
 
 static inline Triple rotate(Triple x) {
     return (x >> 10) | ((x & ALL) << 20);
@@ -90,6 +94,9 @@ static __attribute__((always_inline)) inline int visit(State *s, unsigned k, uns
         Triple y = singles(b) | (b & ~repeated);
         Triple z = singles(c) | (c & ~repeated);
         Triple forced = x | y | z;
+        // Reuse the singles pass. New singles created by this pass
+        // need not be reflected in the estimate until the next visit.
+        s->open[k] = 9 - __builtin_popcount(fold(forced));
         Triple keep = ~(forced | rotate(forced) | rotate(rotate(forced)));
         Triple fx = present(x), fy = present(y), fz = present(z);
         Triple na = x | (a & keep & ~(fx - (fx >> 9)));
@@ -159,16 +166,19 @@ static int search(State *s, unsigned pending, int limit, uint8_t *out) {
             !visit_group(s, &pending, 2, 3, 7)) return 0;
     }
     // @step Branch selection
-    // Score unresolved digits more heavily than permutation count.
-    // The maximum score is 8*9 + 54. At a fixed point every digit
-    // has support, so nine bits means the entire band is fixed.
-    unsigned best = 6, score = 128, digits = 0;
+    // Two distinct permutations differ in at least two boxes. Favor
+    // bands where even the two tightest boxes have few open digits.
+    // The score is at most 9 + 2*(9+9). It only changes search order.
+    unsigned best = 6, score = 46, digits = 0;
     for (unsigned i=0; i<6; i++) {
-        Band v=s->band[i];
-        unsigned n = __builtin_popcountll(v);
-        if (n <= 9) continue;
+        Band v = s->band[i];
+        if (__builtin_popcountll(v) <= 9) continue;
         unsigned two = unresolved(v);
-        unsigned cost = __builtin_popcount(two)*8 + n;
+        unsigned first = i < 3 ? 3*i : i-3, step = i < 3 ? 1 : 3;
+        unsigned a = s->open[first], b = s->open[first+step], c = s->open[first+2*step];
+        unsigned largest = a > b ? a : b;
+        if (c > largest) largest = c;
+        unsigned cost = __builtin_popcount(two) + 2*(a+b+c-largest);
         if (cost < score) { best=i; score=cost; digits=two; }
     }
     // @step Solution extraction
@@ -214,19 +224,37 @@ static int search(State *s, unsigned pending, int limit, uint8_t *out) {
 int sudoku_solve(const uint8_t p[81], int limit, uint8_t *out) {
     if (limit != 1 && limit != 2) return -1;
     COUNT(PUZZLES);
+    unsigned invalid = 0;
+    for (unsigned k=0; k<81; k++) invalid |= p[k] > 9;
+    if (invalid) return -1;
+
     State s;
     for (unsigned i=0; i<6; i++) s.band[i] = BOTH * FULL;
-    // The extra high bit forces every box through the first visit,
-    // including boxes filled entirely by clues.
-    for (unsigned i=0; i<9; i++) s.box[i] = (Box){{FULL|0x80000000u,FULL,FULL}};
-    for (unsigned k=0; k<81; k++) {
-        if (p[k] > 9) return -1;
-        if (!p[k]) continue;
-        unsigned r=k/9, c=k%9, i=r/3, j=c/3, d=1u<<(p[k]-1);
-        Triple *row = &s.box[3*i+j].row[r%3];
-        *row &= ~((ALL ^ d) << (10*(c%3)));
-        s.band[i] &= lift(FULL ^ (d*ONE ^ (d << (10*(r%3)))),j);
-        s.band[3+j] &= lift(FULL ^ (d*ONE ^ (d << (10*(c%3)))),i);
+    // Aggregate the forbidden lines of all clues in a box. A clue in
+    // line r rules out the other two lines, even for duplicate clues.
+    // Lift distributes over OR, so only two lifts per box are needed.
+#ifdef __clang__
+#pragma clang loop unroll(full)
+#endif
+    for (unsigned k=0; k<9; k++) {
+        unsigned i = k/3, j = k%3;
+        const uint8_t *q = p + 27*i + 3*j;
+        Triple rows = 0, cols = 0;
+        for (unsigned r=0; r<3; r++) {
+            Triple clues = 0;
+            for (unsigned c=0; c<3; c++) {
+                unsigned d = (1u << q[9*r+c]) >> 1;  // zero for blank
+                clues |= d << (10*c);
+            }
+            Triple flags = present(clues);
+            s.box[k].row[r] = clues | (FULL ^ (flags - (flags >> 9)));
+            cols |= clues;
+            rows |= fold(clues) << (10*r);
+        }
+        // Force a first visit even for a fully clued box.
+        s.box[k].row[0] |= 0x80000000u;
+        s.band[i] &= ~lift(rotate(rows) | rotate(rotate(rows)), j);
+        s.band[3+j] &= ~lift(rotate(cols) | rotate(rotate(cols)), i);
     }
     // @step Digit symmetry
     // A clue in a band allows just one forward offset for its digit.

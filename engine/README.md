@@ -1,17 +1,25 @@
 # Solver performance
 
+See [the full Tdoku comparison](TDOKU.md) for the latest timings,
+the hard-puzzle profiles and the native ARM cross-check.
+
 ## How it works
 
 Each digit maps the three boxes of a band to three different rows. The
 same rule holds for columns in a stack. Six 9-bit masks in one word store
-the possible permutations. A 160-byte state holds six words and nine boxes.
+the possible permutations. The 168-byte state on ARM64 holds six words,
+nine boxes and a one-byte estimate per box. Initialization combines clues
+within a box before updating its two bands.
 
 Each sweep processes three groups of three boxes. Boxes in a group share
 neither a band nor a stack. They can apply singles, update their two
 permutation sets and merge all pending flags once. Three digits confined
 to one local line fill its three cells and exclude every other digit.
 
-Search favors bands with few unresolved digits, then digits with two options.
+Search scores a band by its unresolved digit count plus twice the sum of
+the two smallest open-digit estimates among its boxes. The singles pass
+updates these estimates. They can lag behind propagation and affect only
+the order of search. Within a band, digits with two options come first.
 A permutation and its complement partition the solutions. Every branch
 removes at least one option. Once all six sets are fixed, both coordinates
 of each digit in each box are fixed. Normally a second leaf proves
@@ -27,8 +35,8 @@ The separate optimized build uses SIGPROF and debug symbols to estimate
 CPU share by stage and source line. Tested on macOS ARM64 with atos.
 Linux support uses addr2line. Line attribution is approximate after inlining.
 
-On 400 hard grids, box projection took 27% of 803 CPU samples, local
-singles 25%, band updates 17%, and queue handling and recursion 17%.
+On Tdoku p6, local singles took 28% of 1,116 CPU samples, box projection
+25%, queue handling and recursion 19%, and band updates 17%.
 `make ablate` compares one local pass with repeated passes, including CLI
 startup, parsing and output. `make bench` times both limits with witnesses
 against Git revision `a8afed6`. Set `BASELINE` to another compatible commit.
@@ -36,10 +44,10 @@ Both targets accept `PUZZLES=path`. The benchmark requires Git history.
 
 `make test` checks queue merging, single-digit permutations, all 512³
 packed triples and both limits against independent exact cover. The
-extended ASan and UBSan run passed 682 unsatisfiable, 6,341 unique and
-1,823 multiple records, including transformations and duplicates.
+ASan and UBSan run on the bundled tests passed 1,006 unsatisfiable, 1,146
+unique and 1,823 multiple records, including transformations and duplicates.
 
-## ARM64 comparison
+## Earlier ARM64 comparison
 
 Baseline before the [digit symmetry change](../research/general-sudoku.md#transfer-to-99).
 Median µs/grid, macOS ARM64, Apple Clang 21 and Rust 1.93, native CPU,

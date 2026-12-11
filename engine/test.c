@@ -102,9 +102,27 @@ static uint32_t next(void) {
 int main(int argc, char **argv) {
     uint8_t p[81] = {0}, solved[81];
     check(p);
-    p[80] = 10;
-    if (sudoku_solve(p, 1, NULL) != -1) return 1;
-    p[80] = 0;
+    // The box initializer must validate before shifting by a clue value.
+    for (int i = 0; i < 81; i++) {
+        p[i] = 10;
+        if (sudoku_solve(p, 1, NULL) != -1) return 1;
+        p[i] = 255;
+        if (sudoku_solve(p, 2, NULL) != -1) return 1;
+        p[i] = 0;
+    }
+    // OR-ing clues by local line must preserve contradictions even
+    // when the same digit occurs twice in one local row or column.
+    for (int k = 0; k < 9; k++) {
+        int base = k/3*27 + k%3*3;
+        for (int a = 0; a < 9; a++) {
+            for (int b = 0; b < a; b++) {
+                int i = base + a/3*9 + a%3, j = base + b/3*9 + b%3;
+                p[i] = p[j] = k+1;
+                check(p);
+                p[i] = p[j] = 0;
+            }
+        }
+    }
     if (sudoku_solve(p, 0, NULL) != -1 || sudoku_solve(p, 3, NULL) != -1) return 1;
     for (int i = 0; i < 81; i++) solved[i] = (i/9*3+i/27+i%9)%9+1;
     check(solved);

@@ -1,3 +1,5 @@
 /sudoku
 /engine/build/
 __pycache__/
+
+/data/tdoku/

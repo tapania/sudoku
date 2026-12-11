@@ -65,6 +65,7 @@ static void test_queue(void) {
             }
             if (queue != expected ||
                 memcmp(batched.band, serial.band, sizeof serial.band) ||
+                memcmp(batched.open, serial.open, sizeof serial.open) ||
                 memcmp(batched.box, serial.box, sizeof serial.box)) abort();
         }
     }
