@@ -74,14 +74,12 @@ def combinations_of(basis):
         yield value
 
 
-def count(grid, *, affine=True):
-    """Count all completions of a flat integer grid. Zero denotes a blank."""
+def incidence(grid):
+    """Blank-cell and missing-digit masks in row, box, column order."""
     s = isqrt(len(grid))
     n = isqrt(s)
     if not n or n*n != s or s*s != len(grid) or any(not 0 <= v <= s for v in grid):
         raise ValueError('invalid grid')
-    # Units in row, box, column order. Simultaneously eliminate the RHS
-    # for every digit (one bit per digit).
     missing = [(1 << s) - 1] * (3*s)
     units = [0] * (3*s)
     blank = 0
@@ -91,12 +89,22 @@ def count(grid, *, affine=True):
             if v:
                 d = 1 << (v-1)
                 if not missing[u] & d:
-                    return 0
+                    return None
                 missing[u] ^= d
             else:
                 units[u] |= 1 << i
                 blank |= 1 << i
 
+    return n, s, units, missing, blank
+
+
+def count(grid, *, affine=True):
+    """Count all completions of a flat integer grid. Zero denotes a blank."""
+    data = incidence(grid)
+    if data is None:
+        return 0
+    n, s, units, missing, blank = data
+    # Simultaneously eliminate the RHS for every digit (one bit per digit).
     basis = {}
     free = blank
     columns = 0

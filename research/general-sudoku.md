@@ -69,18 +69,22 @@ witness and uniqueness separately.
 
 ## Counting without enumerating cuts
 
-The [proof and implementation](general/counting.md) give an uncapped,
-polynomial-space counting bound of $O^*(2^{N-2s+2n-1})$ for all box sides.
-It improves on the geometric bound below. Enforce odd coverage on only
+The [row-conditioned counter](general/row_count.md) gives a polynomial-space
+bound of $O^*(2^{N-4s+4n})$ for all box sides. It combines assignments of
+one row in a permanent and groups equivalent sign patterns on completely
+blank rows. This improves the [two-parity bound](general/counting.md)
+of $O^*(2^{N-2s+2n-1})$ in this repository. Both remain exponential.
+
+The two methods enforce odd coverage on only
 the free blank coordinates of the unit incidence matrix. The total
 number of placements is exactly the number of blanks, so every odd
 coverage is one. A second parity check reduces each digit's contribution
-to permanents of matrices of order at most $n$. Digits with at most two
-possible positions in every missing unit can instead be eliminated by
-binary linear algebra. If all digits qualify, exact counting is polynomial.
+to permanents of matrices of order at most $n$. The two-parity implementation
+can also eliminate digits with at most two possible positions in every
+missing unit by binary linear algebra. If all digits qualify, its count
+takes polynomial time.
 
-The general bound remains exponential. Even an empty 9×9 has exponent
-68. The counter is a reference implementation for checking the mathematics,
+These are reference implementations for checking the mathematics,
 separate from the timed search above.
 
 ## Counting with joint affine coordinates
@@ -95,6 +99,13 @@ On ten new 9×9 puzzles, the quadratic reduction settled seven before
 branching, including four solved by singles. On ten 16×16 puzzles it
 settled none. The [measurements](general/lift.md#measurements-and-checks)
 distinguish those public samples from the deliberately sparse examples.
+
+The [binary exclusion experiment](general/pairs.md) then tested all
+positive candidate assumptions together on a separate sample. Exchanging
+conflicts between probes left zero free bits on ten of ten 16×16 boards,
+compared with four for probes alone. Independent C++ classification
+confirmed all ten answers. Neither method resolved any of the twenty
+larger boards in this sample.
 
 ## Keep the edges of possible permutations
 

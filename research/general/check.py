@@ -8,6 +8,8 @@ import sys
 
 from count import count
 import lift
+import pairs
+import row_count
 from z3check import SYMBOLS
 
 
@@ -76,6 +78,9 @@ def main():
         for local in (False, True):
             actual = lift.count(values, local=local)
             assert actual == expected, (grid, expected, actual, 'lift', local)
+        for counter in (row_count, pairs):
+            actual = counter.count(values)
+            assert actual == expected, (grid, expected, actual, counter.__name__)
     print('Exact counts checked:', len(data), flush=True)
     if len(sys.argv) > 2:
         for name in ('edges', 'puzzles', 'te3'):

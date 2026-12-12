@@ -22,19 +22,19 @@ DIGEST = {
 }
 
 
-def sample(root, s):
+def sample(root, s, *, chunk=3, digests=DIGEST):
     if (root / f'fresh{s}').exists():
         grids = (root / f'fresh{s}').read_text().splitlines()
         models = (root / f'answer{s}').read_text().splitlines()
     else:
-        folder = root / 'base' / f'{s}x{s}' / 'chunk-0003'
+        folder = root / 'base' / f'{s}x{s}' / f'chunk-{chunk:04d}'
         grids, models = [], []
         for i in range(1, 11):
             file = folder / f'puzzle-{i:06}.sdk.txt'
             grids.append(''.join(file.read_text().splitlines()[1:]))
             sol = json.loads(file.with_suffix('.json').read_text())['solution_grid']
             models.append(''.join(SYMBOLS[x-1] for x in sol))
-    if sha256(''.join(g+'\n' for g in grids).encode()).hexdigest() != DIGEST[s]:
+    if sha256(''.join(g+'\n' for g in grids).encode()).hexdigest() != digests[s]:
         raise ValueError(f'wrong public puzzle sample for side {s}')
     return zip(grids, models, strict=True)
 

@@ -1,5 +1,8 @@
 # Exact counting with two parity checks
 
+The [row-conditioned variant](row_count.md) improves the uniform
+bound below. This version retains a useful shortcut for affine digits.
+
 Let the box side be $n$, the width $s=n^2$, the cell count $N=n^4$
 and the number of blanks $b$. The [reference implementation](count.py)
 counts **all** completions, with polynomial space and time

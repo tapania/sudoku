@@ -52,24 +52,31 @@ forced at the root, uniqueness follows immediately.
 
 ## Exact counting and checks
 
-Both exact counters accept space-separated integer cells with zero for
-blank, supporting arbitrary square-box sizes. The [permanent counter](counting.md)
-gives the stronger uniform bound. The [joint affine counter](lift.md)
-can exploit sparse interactions between choices. Both can take exponential
-time. The quadratic matrix can also become large on open boards.
-The examples return 288 and 3.
+The exact counters accept flat integer grids with zero for blank, supporting
+arbitrary square-box sizes. All can take exponential time.
+
+| Python module | Approach |
+|---|---|
+| [row_count](row_count.md) | Condition one row and sum sign orbits. This gives the best uniform bound here. |
+| [count](counting.md) | Sum digit placements by parity, eliminating eligible affine digits. |
+| [lift](lift.md) | Use joint affine coordinates, quadratic equations and small tables. Dense matrices can grow large. |
+| [pairs](pairs.md) | Apply binary exclusions before splitting large residuals. |
+
+The first three modules also accept space-separated grids on stdin.
+The examples return 288, 288 and 3.
 
 ```sh
 echo '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0' | python3 research/general/count.py
+echo '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0' | python3 research/general/row_count.py
 echo '0 0 0 4 0 4 0 2 0 0 4 3 4 3 2 1' | python3 research/general/lift.py
-python3 research/general/test_lift.py
+python3 -m unittest discover -s research/general
 make
 python3 research/general/check.py /tmp/general-sudoku ./sudoku
 ```
 
 Python 3.10+ suffices. The last argument to the check is optional.
-Each counter is checked with and without its optional affine filter
-on 67,594 grids. These include all
+All four counters are checked on 67,594 grids. The two optional affine
+filters are also tested in both settings. The suite includes all
 65,536 subsets of one 4×4 completion, 2,000 seeded mixtures and 58
 controls through 36×36. The 4×4 oracle enumerates all 288 completions
 from independent row permutations. The optional 9×9 executable adds
@@ -87,6 +94,15 @@ the supplied solutions. Blank CSV fields mark unmeasured cases.
 ```sh
 python3 research/general/lift_bench.py
 python3 research/general/lift_bench.py /path/to/scaled-sudoku-instances
+```
+
+The [binary exclusion comparison](pairs.md#held-out-measurements) uses
+chunk 0004 from the same revision and the C++ executable built above.
+The output includes three timings per method and separate count checks
+through 16×16.
+
+```sh
+python3 research/general/pair_bench.py /tmp/general-sudoku /path/to/scaled-sudoku-instances
 ```
 
 ### Classification

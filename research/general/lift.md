@@ -7,7 +7,8 @@ when many choices are linked. The [linked switches](#linked-switches)
 below give a family where the latter leads to polynomial time.
 
 This is an experimental alternative to [`count.py`](count.py).
-The [uniform bound](counting.md) there still stands. This approach uses finite
+See also the [row-conditioned bound](row_count.md) and the
+[binary exclusion experiments](pairs.md). This approach uses finite
 binary character sums inspired by quadratic phases. It makes no claim
 about a theta correspondence, novelty or a general complexity improvement.
 

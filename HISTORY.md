@@ -36,3 +36,6 @@ for future confirmation.
   shortcut never fired on the ten held-out 9×9 puzzles. The gains on
   constructed paths came from changing coordinates and summing small
   tables.
+* [Binary exclusions](research/general/pairs.md) resolved the new
+  16×16 sample. On 36×36, exchanging conflicts across probes cost about
+  twelve times as much as probes alone and left every puzzle open.
