@@ -1,0 +1,1515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sudoku Lab · Watch the solver</title>
+<meta name="description" content="Follow a Sudoku solver one deduction at a time, inspect its live buffers, or try the same moves by hand.">
+<style>
+:root {
+    --ink:#192f30; --muted:#607171; --faint:#e0e5e0; --paper:#f8f9f5;
+    --teal:#007965; --deep:#005e50; --mint:#e1f4ec; --orange:#db592e;
+    --peach:#ffebdc; --line:#b6c4bf; --red:#b6402d;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font:16px/1.48 var(--sans); color:var(--ink); background:var(--paper);
+}
+* { box-sizing:border-box }
+body,h1,h2,h3,p { margin:0 }
+button, select, input, textarea { font:inherit; color:inherit }
+button, select, input[type=range],summary { cursor:pointer }
+button { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:0; border:0; background:none; font-size:14px; font-weight:550; white-space:nowrap; border-radius:9px; transition:background .15s, color .15s }
+button:disabled { opacity:.4; cursor:default }
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible,summary:focus-visible { outline:3px solid #e9995a; outline-offset:3px }
+button:hover:not(:disabled) { color:var(--deep) }
+[hidden] { display:none !important }
+svg { flex-shrink:0; vertical-align:middle }
+.icon { fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; width:19px; height:19px }
+h1,h2,h3 { letter-spacing:-.03em; line-height:1.2 }
+h1 { font-size:23px; font-weight:620 }
+h2 { font-size:clamp(25px,2.1vw,31px); font-weight:620 }
+h3 { font-size:17px }
+p { color:#435956 }
+small { font-size:13px; color:var(--muted) }
+.eyebrow { font:600 12px/1.4 var(--mono); letter-spacing:.075em; text-transform:uppercase; color:var(--teal) }
+.row { display:flex; align-items:center; gap:10px }
+.between { justify-content:space-between }
+.btn { min-height:40px; padding:0 16px; border:1px solid #d5ded8; background:white }
+.btn:hover:not(:disabled), .square:hover:not(:disabled) { background:#ebf3ee }
+.solid, .solid:hover:not(:disabled) { background:var(--deep); border-color:var(--deep); color:white }
+.solid:hover:not(:disabled) { background:#004b40 }
+.square { width:38px; height:38px; flex-shrink:0 }
+.top { background:white; border-bottom:1px solid var(--faint) }
+nav { width:min(1220px,93%); margin:auto; min-height:78px; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:16px }
+.brand { font-size:23px; letter-spacing:-.055em; font-weight:720; white-space:nowrap }
+.brand svg { width:37px }
+.actions { justify-self:end; gap:24px }
+.switcher { display:flex; background:#eff2ed; border:1px solid #e6ebe5; padding:4px; border-radius:12px }
+.switcher button { padding:0 16px; height:34px; color:var(--muted); font-weight:550 }
+.switcher button.active { background:white; color:var(--deep); box-shadow:0 1px 5px #142f2320, 0 0 0 1px #142f2305 }
+.switcher .icon { width:16px }
+main { --size:clamp(430px,calc(100svh - 302px),550px); width:min(calc(100% - 88px),calc(var(--size) + 580px)); margin:clamp(22px,4vh,48px) auto 24px }
+.workspace { display:grid; grid-template-columns:minmax(0,var(--size)) minmax(415px,1fr); align-items:start; gap:clamp(34px,4.7vw,72px) }
+.left { min-width:0 }
+.board-head { height:32px; margin-bottom:13px }
+#clues { font-size:14px; letter-spacing:0; color:var(--muted); white-space:nowrap }
+#clues::before { content:"·"; margin-right:9px }
+#marks { gap:9px; font-size:13px; color:var(--muted); font-weight:500; padding:6px 0 }
+#marks i { position:relative; display:block; background:#c4cdc8; width:32px; height:19px; border-radius:15px; transition:background .2s }
+#marks i::before { position:absolute; content:""; background:white; border-radius:50%; width:15px; height:15px; left:2px; top:2px; box-shadow:0 1px 3px #0001; transition:transform .2s }
+#marks[aria-pressed=true] i { background:var(--teal) }
+#marks[aria-pressed=true] i::before { transform:translateX(13px) }
+.board-wrap { position:relative; padding-top:21px; container-type:inline-size }
+.axis { position:absolute; display:grid; color:#788683; font:500 12px var(--mono); text-align:center; place-items:center }
+.x-axis { top:0; left:0; right:0; grid-template-columns:repeat(9,1fr) }
+.y-axis { top:21px; left:-21px; bottom:0; grid-template-rows:repeat(9,1fr) }
+.board, .editor { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); grid-template-rows:repeat(9,minmax(0,1fr)); width:100%; aspect-ratio:1; background:white; border:2.5px solid var(--ink); border-radius:9px; overflow:hidden; font-variant-numeric:tabular-nums }
+.board { box-shadow:0 4px 8px #2c413007 }
+.cell { position:relative; border-radius:0; font-size:5.8cqw; font-weight:510; line-height:1; outline-offset:-4px !important; color:var(--ink); -webkit-tap-highlight-color:transparent }
+.cell:not(:nth-child(9n)) { border-right:1px solid var(--line) }
+.cell:nth-child(3n):not(:nth-child(9n)) { border-right:2px solid var(--ink) }
+.cell:nth-child(-n+72) { border-bottom:1px solid var(--line) }
+.cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54) { border-bottom:2px solid var(--ink) }
+.cell.related { background:#f0f8f5 }
+.cell.band { background:#e4f5ef }
+.cell.focus { background:#d6f1e7 }
+.cell.inferred { color:var(--teal); font-weight:520 }
+.cell.updated { background:#b9ebd8 }
+.cell.matched { background:#ffeddc }
+.cell span.num { display:grid; place-items:center; width:76%; aspect-ratio:1; border-radius:50% }
+.cell.source span.num { color:white; background:var(--orange); font-weight:600 }
+.cell.active { box-shadow:inset 0 0 0 3px var(--teal); z-index:1; background:#cdf0e3 }
+.cell.error { background:#ffe0db; color:var(--red) }
+.cell:hover:not(:disabled) { background:#d9ebe4 }
+.cell.preview { background:#b4e7d4 }
+.cell.blocked { background:#ffe3d7 }
+.cell .spot { width:21%; aspect-ratio:1; background:var(--teal); border-radius:50% }
+.cell .cut { width:26%; aspect-ratio:1; color:#c86541; position:relative }
+.cut:before,.cut:after { content:""; position:absolute; width:100%; height:2px; left:0; top:calc(50% - 1px); border-radius:3px; background:currentColor; transform:rotate(45deg) }
+.cut:after { transform:rotate(-45deg) }
+.notes { width:90%; height:90%; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); font-size:2.45cqw; color:var(--muted); font-weight:450 }
+.notes span { display:grid; place-items:center }
+.notes .hot { border-radius:4px; background:var(--teal); color:white }
+.notes .gone { color:var(--red); text-decoration:line-through }
+#boxFrame { pointer-events:none; position:absolute; display:none; border:3px solid var(--teal); border-radius:4px; z-index:2; width:33.3333%; height:33.3333% }
+.board { position:relative }
+.legend { justify-content:center; gap:22px; color:var(--muted); min-height:42px; font-size:13px; flex-wrap:wrap }
+.legend span { display:inline-flex; gap:7px; align-items:center }
+.key { width:10px; height:10px; border-radius:100%; background:var(--teal); display:inline-block; position:relative }
+.key.given { background:var(--orange) }
+.key.cut { background:transparent; color:#cd6a47; width:13px }
+.key.dark { background:var(--ink) }
+.transport { padding-top:3px }
+.progress { gap:17px; margin:0 1px 12px }
+#position { flex:1; min-width:10px; margin:0; -webkit-appearance:none; appearance:none; background:transparent; height:18px }
+#position::-webkit-slider-runnable-track { height:5px; border-radius:6px; background:linear-gradient(to right,var(--teal) var(--pct),#dce4df var(--pct)) }
+#position::-moz-range-track { height:5px; border-radius:6px; background:linear-gradient(to right,var(--teal) var(--pct),#dce4df var(--pct)) }
+#position::-webkit-slider-thumb { -webkit-appearance:none; width:14px; height:14px; background:var(--teal); border:2px solid var(--paper); border-radius:50%; margin-top:-4.5px; box-shadow:0 0 0 1px var(--teal) }
+#position::-moz-range-thumb { background:var(--teal); border:2px solid var(--paper); border-radius:50% }
+#counter { color:#496462; font-size:13px; font-variant-numeric:tabular-nums }
+.controls,.cluster { gap:6px }
+.controls .btn { height:42px }
+#play { min-width:100px }
+#play .icon { width:16px }
+.speed { position:relative; display:inline-flex; align-items:center }
+.speed select { padding:7px 23px 7px 10px; appearance:none; -webkit-appearance:none; font-weight:550; background:none; border:0; border-radius:6px; font-size:14px }
+.speed .icon { width:14px; position:absolute; right:5px; pointer-events:none }
+#end { margin-left:6px }
+.panel { background:white; border:1px solid #dfe5df; border-radius:18px; box-shadow:0 4px 15px #1e3d2c05,0 1px 3px #13232903; align-self:stretch; min-width:0; display:flex; flex-direction:column; overflow:hidden }
+.tabs { display:flex; align-items:stretch; padding:0 5%; border-bottom:1px solid var(--faint); gap:5%; justify-content:space-between }
+.tabs button { height:60px; border-radius:0; color:var(--muted); border-bottom:2px solid transparent; padding:3px 4px 0; gap:7px }
+.tabs button.active { color:var(--deep); border-bottom-color:var(--teal); font-weight:620 }
+.tabs button .icon { width:18px }
+.pane { padding:clamp(20px,3.2vh,33px) 6%; flex:1; display:flex; flex-direction:column; gap:clamp(17px,2.7vh,28px) }
+#walk { justify-content:space-between }
+.phase { font:600 12px var(--mono); letter-spacing:.075em; text-transform:uppercase; color:var(--teal); margin-bottom:12px }
+.phase .badge { display:inline-grid; place-items:center; background:var(--mint); border-radius:6px; padding:6px 9px }
+.phase small { font:500 12px var(--mono); letter-spacing:.02em; text-transform:none }
+#story p, .pane > p { font-size:16px; line-height:1.55; margin-top:10px; max-width:52ch }
+b,strong { font-weight:630; color:var(--ink) }
+.pattern-top { margin-bottom:12px }
+.pattern-top strong { font-size:15px; letter-spacing:-.015em }
+#patternCount { color:var(--teal); font-size:13px; font-weight:580 }
+.pattern-list { display:grid; grid-template-columns:repeat(3,1fr); gap:10px }
+.pattern { position:relative; border:1px solid var(--faint); border-radius:10px; background:#f8f9f7; display:flex; flex-direction:column; gap:4px; color:#97a39f; padding:8px; transition:border .18s,background .18s; min-width:0 }
+.pattern.yes { color:var(--teal); background:#eef9f4; border-color:#84cbb0 }
+.pattern.just { color:var(--orange); background:#fff4ea; border-color:#ebbb9c }
+.pattern:hover:not(:disabled), .pattern.chosen { color:var(--deep); border-color:currentColor; box-shadow:0 0 0 1px currentColor }
+.pattern:not(.yes):hover { color:#aa5c3a }
+.pattern>svg { width:100%; height:clamp(40px,6.1vh,59px) }
+.pattern label { display:flex; align-items:center; justify-content:center; gap:6px; font:600 12px var(--mono); pointer-events:none; letter-spacing:.12em }
+.pattern .icon { width:14px; height:14px; stroke-width:2.5 }
+#diagramCaption { margin-top:10px; font-size:13px; color:var(--muted); line-height:1.45 }
+.note { display:flex; gap:12px; align-items:flex-start; background:#fff6e8; border:1px solid #f4e9d4; color:#925222; border-radius:11px; padding:16px }
+.note>.icon { width:21px; height:21px; color:#b25e22; margin-top:1px }
+.note strong { color:#834619; font-size:15px }
+.note p { margin-top:4px; color:#644932; font-size:14px; line-height:1.5 }
+#paper { margin-top:auto }
+#walk #paper { margin-top:0 }
+.subhead { font-size:15px; font-weight:620; letter-spacing:-.02em }
+.subhead small { font-weight:450; letter-spacing:0 }
+.selectors { display:grid; grid-template-columns:repeat(9,1fr); gap:5px }
+.selectors button,.mini,.bands button { border:1px solid var(--faint); background:#f7f9f6; height:36px; border-radius:7px; color:#405554 }
+.selectors button.active,.bands button.active,.mini.active { background:var(--deep); color:white; border-color:var(--deep) }
+#buffers { gap:13px; padding:19px 5% }
+#buffers p,.help { font-size:14px; line-height:1.48; margin:0 }
+.bands { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:9px }
+.bands button { font-size:13px; font-weight:550; gap:8px }
+.bands svg { width:27px }
+#bands+.bmap { margin-top:12px }
+.bmap { display:grid; grid-template-columns:24px repeat(9,1fr); gap:3px; align-items:center; text-align:center; font:500 12px var(--mono) }
+.bmap .slot { background:#f0f3f0; border-radius:4px; display:grid; place-items:center; height:23px; color:transparent }
+.bmap .on { background:#c9ecdd; color:#235846 }
+.bmap .on.here { background:var(--teal); color:white }
+.bmap .here:not(.on) { background:#e4eae6; color:#7c908a }
+.bmap .lost { background:var(--peach)!important; color:var(--red)!important }
+.bmap svg { width:23px; height:23px }
+.bmap button { font:inherit }
+.box-map { display:flex; gap:17px; align-items:center }
+.buffer-box { width:122px; flex-shrink:0; display:grid; grid-template-columns:repeat(3,1fr); gap:3px }
+.buffer-box button { width:100%; aspect-ratio:1; border-radius:4px; background:#f0f5f2; font-size:18px }
+.buffer-box button.active { outline:2px solid var(--teal); outline-offset:-2px; background:var(--mint) }
+.buffer-box .notes { font:500 10px var(--mono) }
+#cellDetail { font-size:14px; overflow-wrap:anywhere }
+#cellDetail { flex:1; min-width:0 }
+#cellDetail p { margin-top:6px }
+.bits { display:grid; grid-template-columns:repeat(9,1fr); margin:7px 0; gap:3px }
+.bits i { display:grid; place-items:center; background:#eff2ee; color:#89928f; border-radius:4px; font:500 12px var(--mono); min-height:25px }
+.bits i.on { background:#c9ecdd; color:#235846 }
+.bits i.off { background:var(--peach); color:var(--red); text-decoration:line-through }
+#follow { min-height:26px; padding:2px 6px; font-size:13px; color:var(--teal) }
+#follow:disabled { display:none }
+#queue { margin-top:9px; gap:6px; display:grid; grid-template-columns:repeat(9,1fr) }
+#queue i { font:500 13px var(--mono); display:grid; place-items:center; height:27px; background:#f1f3f0; border-radius:5px; color:var(--muted) }
+#queue .queued { color:var(--deep); background:#c7ecdf }
+#queue .current { box-shadow:inset 0 0 0 2px var(--orange) }
+#timeline { gap:15px }
+#filter { border:1px solid var(--faint); background:white; padding:6px 9px; border-radius:8px; max-width:52%; font-size:14px }
+#log { height:0; min-height:350px; flex:1; overflow:auto; margin:0 -8px; padding:0 6px 0 0 }
+#log button { text-align:left; justify-content:flex-start; font-size:14px; font-weight:500; width:100%; padding:11px 8px; white-space:normal; gap:12px; line-height:1.4 }
+#log button.active,#log button:hover { background:#e7f6f0; color:var(--deep) }
+#log small { font:12px var(--mono); min-width:27px }
+#log .dot { width:8px; height:8px; border-radius:99px; flex-shrink:0; background:#77b1a1 }
+#log .single { background:#00805b }
+#log .guess, #log .retry, #log .fail { background:var(--orange) }
+#log .feedback { background:#8a98c5 }
+#log .jump { display:flex; gap:6px; margin-top:8px }
+#hand { gap:21px }
+#hand h2+p { margin-top:9px }
+#keys { display:grid; grid-template-columns:repeat(3,1fr); gap:9px }
+#keys button { font-size:24px; min-height:50px; border:1px solid #d6e0d9; background:#f7f9f6; color:var(--deep) }
+#keys button:hover { background:var(--mint) }
+#tools button { flex:1; min-height:39px; padding:0 8px }
+#tools button.active { background:var(--mint); border-color:var(--teal); color:var(--deep) }
+#feedback { font-size:15px; min-height:50px }
+#feedback .btn { margin-top:10px }
+#manualActions { gap:10px; flex-wrap:wrap }
+#manualActions .btn { flex:1 }
+#handNote { margin-top:auto }
+footer { margin-top:25px; padding:16px 0 0; border-top:1px solid #dfe5df; font-size:13px; color:var(--muted) }
+footer button { font-size:13px; color:var(--muted); font-weight:450 }
+kbd { font:12px var(--mono); border:1px solid #d4dfd8; background:white; padding:2px 6px; border-radius:4px }
+dialog { width:min(520px,94%); max-height:90svh; border:1px solid var(--faint); border-radius:19px; padding:26px; color:var(--ink); box-shadow:0 10px 80px #102e3033 }
+dialog::backdrop { background:#102d2b63; backdrop-filter:blur(3px) }
+dialog .switcher { margin:19px 0; gap:3px }
+dialog .switcher button { flex:1; padding:0 6px }
+.dialog-body { display:flex; flex-direction:column; gap:14px }
+.dialog-body p { font-size:14px }
+.choice { display:flex; width:100%; gap:16px; padding:14px; background:#f7f9f6; border:1px solid var(--faint); text-align:left; justify-content:flex-start; white-space:normal }
+.choice:hover { border-color:#64ac97; background:var(--mint) }
+.choice strong { display:block; font-size:16px }
+.choice small { font-weight:400 }
+.choice>.icon:last-child { margin-left:auto }
+.choice svg:first-child { width:34px; height:34px }
+#entry { resize:vertical; width:100%; font:15px/1.3 var(--mono); border-radius:8px; border:1px solid var(--line); padding:10px }
+.editor { width:min(100%,331px,42svh); align-self:center; border-radius:5px; container-type:inline-size }
+.editor input { min-width:0; width:100%; height:100%; padding:0; border:0; background:white; text-align:center; font-size:6cqw }
+.editor input:focus { background:var(--mint); outline:0 }
+#inputError { color:var(--red) }
+#practice { width:min(540px,94%) }
+#practice .dialog-body { margin-top:14px }
+#practice select { background:white; border:1px solid var(--line); padding:6px; border-radius:7px; font-size:14px }
+#practiceGrid { display:grid; grid-template-columns:repeat(9,1fr); border:2px solid var(--ink); border-radius:7px; overflow:hidden; background:var(--ink); gap:1px }
+#practiceGrid span { display:grid; place-items:center; background:white; aspect-ratio:1.13; font-size:clamp(15px,4vw,20px); color:var(--muted) }
+#practiceGrid span:nth-child(3n):not(:nth-child(9n)) { margin-right:2px }
+#practiceGrid .lit { background:#e4f6ed }
+#practiceGrid .token { color:white; background:var(--orange); font-weight:700 }
+#practiceGrid .removed { background:#f6f7f6; color:#aa5944 }
+#exerciseResult { min-height:42px }
+#guide { width:min(630px,94%); padding:30px }
+#guide h3 { margin:22px 0 8px }
+#guide p { font-size:15px }
+#guide svg.demo { width:100%; max-height:118px; margin:12px 0 }
+#guide a { color:var(--deep) }
+#guide .note { margin:18px 0 }
+#busy { text-align:center; width:320px }
+#busy p { margin-bottom:13px }
+.pop { animation:pop .35s ease-out }
+@keyframes pop { from { transform:scale(.7); opacity:.5 } to { transform:scale(1); opacity:1 } }
+@media (prefers-reduced-motion:reduce) { * { animation:none!important; transition:none!important } }
+@media (max-width:1050px) {
+    main { width:calc(100% - 72px) }
+    .workspace { gap:32px; grid-template-columns:1.04fr 1fr }
+    .tabs { gap:2%; padding:0 4% }
+    .pane { padding:21px 5%; gap:17px }
+    .actions { gap:17px }
+    .actions .btn { padding:0 12px }
+    #story p { font-size:15px }
+    .pattern-list { gap:7px }
+    .legend { gap:12px }
+    .cluster { gap:2px }
+    .controls .btn { padding:0 12px; min-width:auto!important }
+}
+@media (max-width:880px) {
+    .brand { font-size:20px }
+    nav { width:95%; gap:10px }
+    .actions { gap:10px }
+    nav .switcher button { padding:0 10px }
+    .actions #help span { display:none }
+    main { width:calc(100% - 52px) }
+    .workspace { grid-template-columns:1fr 1fr; gap:20px }
+    .tabs button { font-size:13px }
+    .tabs .icon { display:none }
+    .y-axis { left:-16px }
+    .legend { font-size:12px }
+    .controls .square { width:30px }
+    #end .icon { display:none }
+    .pane { padding:17px; gap:15px }
+    .note { padding:12px }
+    .pattern { padding:6px 2px }
+    #tools .icon { display:none }
+    .board-head { gap:5px }
+    .board-head h1 { font-size:20px }
+}
+@media (max-width:745px) {
+    nav { width:min(94%,560px); grid-template-columns:1fr auto; min-height:0; padding:10px 0 11px; gap:10px }
+    .actions { grid-column:2; grid-row:1 }
+    .actions .btn { min-height:36px; font-size:13px }
+    .brand { gap:7px; font-size:20px }
+    .brand svg { width:31px }
+    nav .switcher { grid-row:2; grid-column:1/-1 }
+    nav .switcher button { flex:1; height:30px }
+    main { width:min(calc(100% - 38px),510px); margin:16px auto }
+    .workspace { display:flex; flex-direction:column; gap:19px }
+    .left { width:100% }
+    .board-head { margin:0 0 8px }
+    .axis { font-size:11px }
+    .y-axis { left:-13px }
+    .board-wrap { padding-top:16px }
+    .y-axis { top:16px }
+    .legend { min-height:35px; gap:14px }
+    .progress { margin-bottom:7px }
+    .controls .square { width:34px }
+    .controls .btn { height:39px; min-height:39px }
+    .tabs { padding:0 5% }
+    .tabs button { height:48px }
+    .pane { padding:19px; gap:18px }
+    .pattern { padding:8px }
+    .panel { border-radius:14px }
+    .tabs .icon { display:inline; width:16px!important }
+    #log { min-height:356px }
+    body.manual #hand { padding:14px; gap:12px }
+    #keys { grid-template-columns:repeat(9,1fr); gap:3px }
+    #keys button { font-size:19px; min-height:40px; border-radius:6px }
+    #tools .icon { display:inline }
+    #handNote,footer .shortcuts { display:none }
+    #handIntro { display:none }
+    footer { margin-top:15px }
+    dialog { padding:18px }
+    #guide { padding:20px }
+}
+@media (max-width:410px) {
+    .controls,.controls .cluster { gap:1px }
+    .controls .btn { padding:0 9px }
+    .controls .square { width:29px }
+    .tabs .icon { display:none }
+    .legend { gap:9px }
+    .legend span { gap:4px }
+    #clues { font-size:12px }
+    #marks { gap:5px }
+    #name { font-size:18px }
+    .pane { padding:15px }
+    .pattern-top strong { font-size:14px }
+    #patternCount { font-size:12px }
+}
+@media (max-width:410px) {
+    .bands button { font-size:12px; gap:4px }
+    .bands svg { width:20px }
+    #buffers { padding:16px 13px }
+    .box-map { gap:10px }
+    .buffer-box { width:110px }
+    .bits { gap:1px }
+    .bits i { font-size:11px }
+    .subhead { font-size:14px }
+    .subhead small { font-size:12px }
+    #cellDetail { font-size:13px }
+    footer button { font-size:12px; gap:4px }
+}
+@media (max-width:350px) {
+    .bands svg,#tools .icon,#play .icon,footer .icon { display:none }
+    #tools,.row.controls { gap:3px }
+    #tools button { padding:0 4px }
+    #sources button { font-size:12px; padding:0 3px }
+    .speed select { padding-left:3px }
+    .board-head #name { font-size:16px }
+    .board-head .row { gap:4px }
+    .legend { font-size:11px }
+    .buffer-box { width:100px }
+    .buffer-box .notes { font-size:9px }
+    .bits i { font-size:10px }
+}
+#worksheet { display:none }
+@media print {
+    @page { margin:13mm }
+    body>header,main,dialog,dialog::backdrop { display:none!important }
+    body,html { background:white; color:black }
+    #worksheet { display:block; margin:0 auto; max-width:168mm }
+    #worksheet .board-wrap { width:135mm; margin:6mm auto }
+    #worksheet .board { border:2px solid black; box-shadow:none }
+    #worksheet .cell { display:grid; place-items:center; font-size:20pt; border-color:#999; color:black }
+    #worksheet .cell:nth-child(3n),#worksheet .cell:nth-child(n+19):nth-child(-n+27),#worksheet .cell:nth-child(n+46):nth-child(-n+54) { border-color:black }
+    #worksheet .row { color:black }
+    #worksheet p { margin:2mm 0; color:black; font-size:11pt }
+    #worksheet .strip { display:grid; grid-template-columns:repeat(6,1fr); gap:3mm; margin-top:4mm }
+    #worksheet .strip div { border:1px solid #999; border-radius:5px; padding:2mm; text-align:center; font:11pt var(--mono) }
+    #worksheet .strip svg { width:100%; display:block }
+}
+</style>
+</head>
+<body>
+<header class="top">
+<nav aria-label="Sudoku Lab">
+    <div class="brand row">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+            <rect width="40" height="40" rx="10" fill="#005e50"/>
+            <g fill="#fff">
+                <rect x="7" y="7" width="7" height="7" rx="2"/><rect x="16.5" y="7" width="7" height="7" rx="2"/>
+                <rect x="16.5" y="16.5" width="7" height="7" rx="2"/><rect x="26" y="16.5" width="7" height="7" rx="2"/>
+                <rect x="7" y="26" width="7" height="7" rx="2"/><rect x="26" y="26" width="7" height="7" rx="2"/>
+            </g>
+            <g fill="#ffac68"><circle cx="29.5" cy="10.5" r="3.5"/><circle cx="10.5" cy="20" r="3.5"/><circle cx="20" cy="29.5" r="3.5"/></g>
+        </svg>
+        Sudoku Lab
+    </div>
+    <div class="switcher" aria-label="Mode">
+        <button id="watch" class="active" aria-pressed="true"><i data-icon="playCircle"></i>Watch solver</button>
+        <button id="manual" aria-pressed="false"><i data-icon="pencil"></i>Solve by hand</button>
+    </div>
+    <div class="row actions">
+        <button id="help" aria-label="How it works"><i data-icon="book"></i><span>How it works</span></button>
+        <button class="btn solid" id="new"><i data-icon="plus"></i>New puzzle</button>
+    </div>
+</nav>
+</header>
+<main>
+<div class="workspace">
+    <section class="left" aria-label="Puzzle">
+        <div class="board-head row between">
+            <div class="row"><h1 id="name">Classic Sudoku</h1><span id="clues"></span></div>
+            <button id="marks" aria-pressed="false" title="Show the pencil marks stored in each cell">Candidates <i></i></button>
+        </div>
+        <div class="board-wrap">
+            <div class="axis x-axis" aria-hidden="true"></div>
+            <div class="axis y-axis" aria-hidden="true"></div>
+            <div class="board" id="board" aria-label="Sudoku grid"></div>
+        </div>
+        <div class="legend row" id="legend"></div>
+        <div class="transport" id="transport">
+            <div class="progress row">
+                <input type="range" min="0" max="1" value="0" id="position" aria-label="Solver step">
+                <span id="counter"></span>
+            </div>
+            <div class="controls row between">
+                <div class="row cluster">
+                    <button class="square" id="reset" title="Restart" aria-label="Restart"><i data-icon="restart"></i></button>
+                    <button class="square" id="prev" title="Previous step (←)" aria-label="Previous step"><i data-icon="prev"></i></button>
+                    <button class="btn solid" id="play"><i data-icon="play"></i>Play</button>
+                    <button class="square" id="next" title="Next step (→)" aria-label="Next step"><i data-icon="next"></i></button>
+                </div>
+                <div class="row cluster">
+                    <div class="speed"><select id="speed" aria-label="Playback speed">
+                        <option value=".25">0.25×</option><option value=".5">0.5×</option>
+                        <option value="1" selected>1×</option><option value="2">2×</option>
+                        <option value="4">4×</option><option value="12">12×</option>
+                    </select><i data-icon="down"></i></div>
+                    <button class="btn" id="end">Solve<i data-icon="skip"></i></button>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="panel" aria-label="Solver details">
+        <div class="tabs" id="tabs">
+            <button data-tab="walk" class="active" aria-pressed="true"><i data-icon="route"></i>Walkthrough</button>
+            <button data-tab="buffers" aria-pressed="false"><i data-icon="layers"></i>Buffers</button>
+            <button data-tab="timeline" aria-pressed="false"><i data-icon="list"></i>Timeline</button>
+        </div>
+        <section id="walk" class="pane">
+            <div id="story" aria-live="polite"></div>
+            <div id="diagram">
+                <div class="row between pattern-top"><strong id="patternTitle"></strong><span id="patternCount"></span></div>
+                <div id="patterns" class="pattern-list"></div>
+                <p id="diagramCaption"></p>
+            </div>
+            <div class="note" id="paper"><i data-icon="bulb"></i><div><strong>On paper</strong><p id="tip"></p></div></div>
+        </section>
+        <section id="buffers" class="pane" hidden>
+            <div>
+                <div class="row between subhead">Line patterns <small>6 words × 64 bits</small></div>
+                <div class="bands" id="bands"></div>
+                <div class="bmap" id="matrix"></div>
+            </div>
+            <p id="bandDetail"></p>
+            <div class="row between subhead">Box candidates <small>9 boxes × 3 rows × 32 bits</small></div>
+            <div class="box-map"><div id="boxMap" class="buffer-box"></div><div id="cellDetail"></div></div>
+            <div>
+                <div class="row between subhead">Boxes to revisit <small id="depth"></small></div>
+                <div id="queue"></div>
+            </div>
+            <p class="help">Green boxes are queued. The outline marks the current box. New line constraints put all three affected boxes back in the queue.</p>
+            <button id="follow">Resume following the current step</button>
+        </section>
+        <section class="pane" id="timeline" hidden>
+            <div class="row between">
+                <h3>Jump to a step</h3>
+                <select id="filter" aria-label="Filter steps">
+                    <option value="all">All steps</option><option value="placed">New digits</option>
+                    <option value="feedback">Line updates</option><option value="search">Guesses &amp; failures</option>
+                </select>
+            </div>
+            <p id="summary"></p>
+            <div id="log"></div>
+            <p class="help">The timeline groups simultaneous changes. Visits that leave the candidates and patterns unchanged are skipped.</p>
+        </section>
+        <section class="pane" id="hand" hidden>
+            <div id="handIntro"><div class="phase"><span class="badge">Your turn</span></div><h2>Solve by hand</h2><p>Select a blank cell and enter a digit. Use Notes to pencil in possibilities, or ask for one move from the solver.</p></div>
+            <div id="keys"></div>
+            <div class="row" id="tools">
+                <button class="btn" aria-pressed="false" id="pencil"><i data-icon="pencil"></i>Notes</button>
+                <button class="btn" id="erase"><i data-icon="erase"></i>Erase</button>
+                <button class="btn" id="undo"><i data-icon="undo"></i>Undo</button>
+            </div>
+            <div id="manualActions" class="row"><button id="check" class="btn"><i data-icon="checkCircle"></i>Check</button><button id="hint" class="btn solid"><i data-icon="bulb"></i>Get a hint</button></div>
+            <div id="feedback" aria-live="polite"></div>
+            <button id="practiceButton" class="btn"><i data-icon="route"></i>Practice the six patterns</button>
+            <div class="note" id="handNote"><i data-icon="book"></i><div><strong>Try the six patterns</strong><p>Pick a digit in a band of three rows. Each box needs that digit on a different row. Cross out occupied rows and look for the last possible row.</p></div></div>
+        </section>
+    </section>
+</div>
+<footer class="row between">
+    <button id="about"><i data-icon="code"></i>About the C solver</button>
+    <button id="print"><i data-icon="print"></i>Print worksheet</button>
+    <span id="shortcuts" class="shortcuts row"><kbd>Space</kbd> Play / pause　<kbd>←</kbd><kbd>→</kbd> Step</span>
+</footer>
+</main>
+<div id="worksheet"></div>
+<dialog id="newDialog" aria-labelledby="newTitle">
+    <div class="row between"><h2 id="newTitle">New puzzle</h2><button class="square" data-close aria-label="Close"><i data-icon="x"></i></button></div>
+    <div class="switcher" id="sources"><button data-source="generate">Generate</button><button data-source="examples">Examples</button><button data-source="custom">Enter puzzle</button></div>
+    <section class="dialog-body" id="generate">
+        <p>Each generated puzzle has one solution. Fewer clues tend to leave more work, though the clue count alone can’t predict difficulty.</p>
+        <div class="dialog-body" id="levels"></div>
+    </section>
+    <section class="dialog-body" id="examples" hidden></section>
+    <section class="dialog-body" id="custom" hidden>
+        <p>Type clues into the grid or paste 81 digits below. Use dots or zeros for blanks.</p>
+        <div class="editor" id="editor"></div>
+        <textarea id="entry" aria-label="Puzzle text" rows="3" placeholder="Paste an 81-character puzzle"></textarea>
+        <p id="inputError" role="alert"></p>
+        <div class="row between"><button class="btn" id="clear">Clear</button><button id="load" class="btn solid">Load puzzle</button></div>
+    </section>
+</dialog>
+<dialog id="busy"><p id="status">Solving…</p><button class="btn" data-close>Cancel</button></dialog>
+<dialog id="practice" aria-labelledby="practiceTitle">
+    <div class="row between"><h2 id="practiceTitle">Practice the six patterns</h2><button class="square" data-close aria-label="Close"><i data-icon="x"></i></button></div>
+    <div class="dialog-body">
+        <div class="row between"><select id="practiceBand" aria-label="Choose three rows or columns"></select><select id="practiceDigit" aria-label="Choose a digit"></select></div>
+        <div id="practiceGrid"></div>
+        <p id="question"></p>
+        <div class="pattern-list" id="answers"></div>
+        <p id="exerciseResult" aria-live="polite"></p>
+        <div class="row between"><button class="btn" id="again">Reset</button><button class="btn solid" id="checkPatterns">Check patterns</button></div>
+    </div>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+    <div class="row between"><h2 id="guideTitle">How it works</h2><button class="square" data-close aria-label="Close"><i data-icon="x"></i></button></div>
+    <h3>One digit, three boxes, six patterns</h3>
+    <p>Imagine placing a 5 in each of the top three boxes. Each row also needs exactly one 5. Name the rows A, B and C. The first box has three choices, the next has two and the last has one. That gives six orders.</p>
+    <svg class="demo" viewBox="0 0 450 130" aria-label="A 5 in row A of box one, row C of box two and row B of box three." role="img">
+        <defs><pattern id="grid" width="44" height="36" patternUnits="userSpaceOnUse"><path d="M44 0H0V36" fill="none" stroke="#a3bbb0"/></pattern></defs>
+        <g transform="translate(36 10)">
+            <rect width="396" height="108" fill="#eff8f2"/><rect width="396" height="108" fill="url(#grid)" stroke="#48665c" stroke-width="1.5"/>
+            <path d="M132 0V108M264 0V108" stroke="#48665c" stroke-width="1.5"/>
+            <path d="M22 18L198 90 374 54" stroke="#008573" stroke-width="2" fill="none" stroke-dasharray="4 4"/>
+            <circle cx="22" cy="18" r="15" fill="#db592e"/><g fill="#007965"><circle cx="198" cy="90" r="15"/><circle cx="374" cy="54" r="15"/></g>
+            <g text-anchor="middle" fill="#41514e"><text x="-19" y="24">A</text><text x="-19" y="60">B</text><text x="-19" y="96">C</text></g>
+            <g font-size="20" text-anchor="middle" fill="white"><text x="22" y="25">5</text><text x="198" y="97">5</text><text x="374" y="61">5</text></g>
+        </g>
+    </svg>
+    <p>Here the order is <b>A C B</b>. The first 5 alone leaves A B C or A C B. A pattern chooses a row in each box. The exact cell still depends on the columns. For a vertical stack, read from top to bottom and choose a different column in each box.</p>
+    <h3>From lines to cells and back</h3>
+    <p>Combine the surviving row and column patterns in a box. A digit stays in a cell only if both directions allow it. One digit left in a cell is a <b>naked single</b>. A digit with just one place in its box is a <b>hidden single</b>. Remove each forced digit from its neighbors in the box.</p>
+    <h3>Send the news to other boxes</h3>
+    <p>When a short row or column has no spot left for a digit, cross out every pattern that needs it there. If three digits are confined to the same three cells, they fill that line. Its other digits must go. The affected boxes go back into the queue.</p>
+    <div class="note"><i data-icon="pencil"></i><div><strong>What’s worth doing by hand?</strong><p>Track just one troublesome digit. Put a small mark beside each possible row in its three boxes. Cross out a row as soon as another box needs it. Scan the columns, then check for singles. Keeping all 54 sets of patterns on paper gets cumbersome.</p></div></div>
+    <h3>When deduction stalls</h3>
+    <p>The solver favors a choice with few alternatives that can also narrow the other direction. It tries one pattern for one digit in a copy of the state. If that path fails, it returns to the saved state and excludes the pattern. On paper, record any assumption separately. The timeline marks guesses and failures.</p>
+    <h3 id="implementation">Inside the C solver</h3>
+    <p>This file runs the <a href="https://github.com/tapania/sudoku/blob/main/engine/sudoku.c" target="_blank" rel="noopener">scalar C solver</a> locally through WebAssembly. Six 64-bit words store patterns. Nine boxes each have three 32-bit rows. Each pattern or cell uses nine digit bits plus one bit for arithmetic. Alignment brings a state to <b>160 bytes</b>.</p>
+    <h3>Reading the animation</h3>
+    <p>Boxes are numbered left to right, then top to bottom. The C loop visits independent groups (1, 5, 9), (2, 6, 7) and (3, 4, 8). The page shows intermediate candidates before each write and skips unchanged work. Dots show where a digit fits both directions. Candidates shows the actual marks in memory, which can lag behind until a box is visited. The timeline follows a first solution. A separate count to two checks uniqueness.</p>
+    <h3>Try it</h3>
+    <p>Tap a pattern to preview it. Tap a grid cell to inspect its bits in Buffers. Use Solve by hand to start from the clues. Your entries stay separate from the replay. Get a hint runs the solver again from your current digits. Practice the six patterns lets you try the first filtering step yourself.</p>
+</dialog>
+<script id="solver" type="text/plain">
+'use strict';
+// WebAssembly compiled from engine/sudoku.c by web/build.py.
+const wasm = 'AGFzbQEAAAABOQlgBn9/f39/fwBgA39/fwF/YAF/AX9gAn9/AX5gBH9/f38Bf2ACfn8Bf2ABfgF/YAABf2ACf38BfwINAQNlbnYFZnJhbWUAAAMMCwECAwQCAgUGBwcIBQMBAAkGCAF/AUGQiiALByUEBm1lbW9yeQIABnB1enpsZQAJCXNvbHV0aW9ucwAKA3J1bgALCoV5C4UXAgh/Cn4jgICAgABBsAFrIgMkgICAgABBfyEEAkAgAUF9akF+SQ0AQQAhBUEAIQYDQAJAIAVB0QBHDQAgBg0CQQAhBQNAAkAgBUEwRw0AQQAhByAAIQRBACEIQQAhCQJAA0ACQAJAIAdBA0YNAEEAIQUgBCEGQQAhCgwBCyADQcgAaiADQQhqKAIANgIAIAMgAygCAEGAgICAeHI2AgAgAyADKQMANwNAQQAhByAJEIKAgIAAQQAQg4CAgAAhCyADKQMQIQwgAyADKQMoIAgQgoCAgABBABCDgICAAEJ/hYMiDTcDKCAAQQNqIQRBACEIQQAhCQNAAkAgB0EDRw0AIANB1ABqIANBCGooAgA2AgAgAyADKAIAQYCAgIB4cjYCACADQcwAaiADKQMANwIAQQAhByAJEIKAgIAAQQEQg4CAgAAhDiADIAMpAzAgCBCCgICAAEEAEIOAgIAAQn+FgyIPNwMwIABBBmohBCALIA6EIQtBACEIQQAhCQNAAkAgB0EDRw0AIANB4ABqIANBCGooAgA2AgAgAyADKAIAQYCAgIB4cjYCACADQdgAaiADKQMANwMAIAMgDCALIAkQgoCAgABBAhCDgICAAIRCf4WDIhA3AxBBACEHIAMgAykDOCAIEIKAgIAAQQAQg4CAgABCf4WDIgs3AzggAEEbaiEEQQAhCEEAIQkDQAJAIAdBA0cNACADQewAaiADQQhqKAIANgIAIAMgAygCAEGAgICAeHI2AgAgA0HkAGogAykDADcCACAAQR5qIQRBACEHIAkQgoCAgABBABCDgICAACEMIAMpAxghDiAIEIKAgIAAQQEQg4CAgAAhEUEAIQhBACEJA0ACQCAHQQNHDQAgA0H4AGogA0EIaigCADYCACADIAMoAgBBgICAgHhyNgIAIANB8ABqIAMpAwA3AwAgAEEhaiEEIAwgCRCCgICAAEEBEIOAgIAAhCEMIAgQgoCAgABBARCDgICAACESQQAhB0EAIQhBACEJA0ACQCAHQQNHDQAgA0GEAWogA0EIaigCADYCACADIAMoAgBBgICAgHhyNgIAIANB/ABqIAMpAwA3AgAgAyAOIAwgCRCCgICAAEECEIOAgIAAhEJ/hYMiEzcDGCAAQTZqIQQgCBCCgICAAEEBEIOAgIAAIQxBACEHQQAhCEEAIQkDQAJAIAdBA0cNACADQZABaiADQQhqKAIANgIAIAMgAygCAEGAgICAeHI2AgAgA0GIAWogAykDADcDAEEAIQcgCRCCgICAAEEAEIOAgIAAIRQgAykDICEOIAMgDSARIAgQgoCAgABBAhCDgICAAIRCf4WDNwMoIABBOWohBEEAIQhBACEJA0ACQCAHQQNHDQAgA0GcAWogA0EIaigCADYCACADIAMoAgBBgICAgHhyNgIAIANBlAFqIAMpAwA3AgAgCRCCgICAAEEBEIOAgIAAIQ0gAyAPIBIgCBCCgICAAEECEIOAgIAAhEJ/hYM3AzAgAEE8aiEAIBQgDYQhDUEAIQdBACEEQQAhCANAIAdBA0YNEUEAIQUgACEGQQAhCgNAAkAgBUEeRw0AIAMgB0ECdGogCkH/+9//AWpBgISggAJxIgUgBUEJdmtB//vf/wFzIApyNgIAIApBCnYgCnIgCkEUdnJB/wNxIAdBCmx0IAhyIQggAEEJaiEAIAdBAWohByAKIARyIQQMAgtBASAGLQAAdEEBdiAFdCAKciEKIAZBAWohBiAFQQpqIQUMAAsLC0EAIQUgBCEGQQAhCgNAAkAgBUEeRw0AIAMgB0ECdGogCkH/+9//AWpBgISggAJxIgUgBUEJdmtB//vf/wFzIApyNgIAIApBCnYgCnIgCkEUdnJB/wNxIAdBCmx0IAlyIQkgBEEJaiEEIAdBAWohByAKIAhyIQgMAgtBASAGLQAAdEEBdiAFdCAKciEKIAZBAWohBiAFQQpqIQUMAAsLC0EAIQUgBCEGQQAhCgNAAkAgBUEeRw0AIAMgB0ECdGogCkH/+9//AWpBgISggAJxIgUgBUEJdmtB//vf/wFzIApyNgIAIApBCnYgCnIgCkEUdnJB/wNxIAdBCmx0IAlyIQkgBEEJaiEEIAdBAWohByAKIAhyIQgMAgtBASAGLQAAdEEBdiAFdCAKciEKIAZBAWohBiAFQQpqIQUMAAsLC0EAIQUgBCEGQQAhCgNAAkAgBUEeRw0AIAMgB0ECdGogCkH/+9//AWpBgISggAJxIgUgBUEJdmtB//vf/wFzIApyNgIAIApBCnYgCnIgCkEUdnJB/wNxIAdBCmx0IAlyIQkgBEEJaiEEIAdBAWohByAKIAhyIQgMAgtBASAGLQAAdEEBdiAFdCAKciEKIAZBAWohBiAFQQpqIQUMAAsLC0EAIQUgBCEGQQAhCgNAAkAgBUEeRw0AIAMgB0ECdGogCkH/+9//AWpBgISggAJxIgUgBUEJdmtB//vf/wFzIApyNgIAIApBCnYgCnIgCkEUdnJB/wNxIAdBCmx0IAlyIQkgBEEJaiEEIAdBAWohByAKIAhyIQgMAgtBASAGLQAAdEEBdiAFdCAKciEKIAZBAWohBiAFQQpqIQUMAAsLC0EAIQUgBCEGQQAhCgNAAkAgBUEeRw0AIAMgB0ECdGogCkH/+9//AWpBgISggAJxIgUgBUEJdmtB//vf/wFzIApyNgIAIApBCnYgCnIgCkEUdnJB/wNxIAdBCmx0IAlyIQkgBEEJaiEEIAdBAWohByAKIAhyIQgMAgtBASAGLQAAdEEBdiAFdCAKciEKIAZBAWohBiAFQQpqIQUMAAsLC0EAIQUgBCEGQQAhCgNAAkAgBUEeRw0AIAMgB0ECdGogCkH/+9//AWpBgISggAJxIgUgBUEJdmtB//vf/wFzIApyNgIAIApBCnYgCnIgCkEUdnJB/wNxIAdBCmx0IAlyIQkgBEEJaiEEIAdBAWohByAKIAhyIQgMAgtBASAGLQAAdEEBdiAFdCAKciEKIAZBAWohBiAFQQpqIQUMAAsLC0EAIQUgBCEGQQAhCgNAAkAgBUEeRw0AIAMgB0ECdGogCkH/+9//AWpBgISggAJxIgUgBUEJdmtB//vf/wFzIApyNgIAIApBCnYgCnIgCkEUdnJB/wNxIAdBCmx0IAlyIQkgBEEJaiEEIAdBAWohByAKIAhyIQgMAgtBASAGLQAAdEEBdiAFdCAKciEKIAZBAWohBiAFQQpqIQUMAAsLCwJAA0AgBUEeRg0BQQEgBi0AAHRBAXYgBXQgCnIhCiAGQQFqIQYgBUEKaiEFDAALCyADIAdBAnRqIApB//vf/wFqQYCEoIACcSIFIAVBCXZrQf/73/8BcyAKcjYCACAKQQp2IApyIApBFHZyQf8DcSAHQQpsdCAJciEJIARBCWohBCAHQQFqIQcgCiAIciEIDAALCyADQagBaiADQQhqKAIANgIAIAMgAygCAEGAgICAeHI2AgAgA0GgAWogAykDADcDACADIA4gDSAIEIKAgIAAQQIQg4CAgACEQn+FgyIONwMgIAMgCyAMIAQQgoCAgABBAhCDgICAAIRCf4WDNwM4AkAgAUECRw0AIBMgEIMgDoMiC0IKiCALg6ciBUF/aiAFQf8DcSIFcSIGRQ0AAkAgA0EQakH/A0EBIAIQhICAgAANAEEAIQQMBgtBAiEEIAJFDQUgBmhBAWohCiAFaEEBaiEHQQAhBQNAIAVB0QBGDQYgAiAFaiIGQdEAaiAKIAcgBi0AACIGIAogBkYbIAcgBkYbOgAAIAVBAWohBQwACwsgA0EQakH/AyABIAIQhICAgAAhBAwECyADQRBqIAVqQv/73//97//+BzcDACAFQQhqIQUMAAsLIAYgACAFai0AAEEJS3IhBiAFQQFqIQUMAAsLIANBsAFqJICAgIAAIAQLIAAgAEEKdiAAQQp0ciAAQRR2ciAAQRR0ckH/+9//AXELQAECfiAArSICQh6GIAKEIQICQCABRQ0AIAIgAUEKbK0iA4hC//vf/wGDIAIgA4ZCgICAgPzv//4Hg4QhAgsgAguuXgcEfwF+AX8BfgZ/AX5BfyOAgICAAEGgAWsiBCSAgICAAAJAQQAoAoSKgIAARQ0AQQAgACABQQBBAEEAEICAgIAACwJAAkADQAJAIAENAEEAIQFBACEFDAILQQAhBkEAIQUCQCABQQFxRQ0AAkBBACgChIqAgABFDQBBASAAQQBBAEEAQQAQgICAgAALIAAoAjgiByAAKQMYIginQf/73/8BcSAIQh6Ip3IiCXEgACkDACIKp0H/+9//AXEgCkIeiKdyIgtBFHZBgYjAAGxxIQwgCSAAKAI0Ig1xIAtBCnZB/wNxQYGIwABscSEOAkAgCSAAKAIwIgVxIAtB/wNxQYGIwABscSIPIAVHDQAgDiANRw0AQQAhBSAMIAdGDQELAkACQEEAKAKEioCAAA0AQQEhEAwBC0ECIABBACAPIA4gDBCAgICAAEEAKAKEioCAAEUhEAsgDiAPciIFIAxyEIKAgIAAIQ0gDxCFgICAACEHIA4QhYCAgAAgDiANIAUgDHEgDiAPcXJyQX9zIg1xciIFQf/73/8BakEJdkGBiMAAcUGAhCAgBWtB//vf/wFyaiAOcSAHIA8gDXFyIg4gBXIgDBCFgICAACAMIA1xciINciIHQQp2IAdyIAdBFHZyQf8DcUGBiMAAbEF/cyIHcSAFciEFIA5B//vf/wFqQQl2QYGIwABxQYCEICAOa0H/+9//AXJqIA9xIAdxIA5yIQ4gDUH/+9//AWpBCXZBgYjAAHFBgISggAIgDWtB//vf/31yaiAMcSAHcSANciEMAkAgEA0AQQMgAEEAIA4gBSAMEICAgIAACwJAAkAgBUH/+9//AWogDkH/+9//AWpxIAxB//vf/wFqcUGAhKCAAnFBgISggAJHDQAgDiAFciAMciIPQQp2IA9yIA9BFHZyQf8DcUH/A0YNAQtBACECQQAoAoSKgIAARQ0EQQAhAkEHIABBACAOIAUgDBCAgICAAAwECyAAIAw2AjggACAFNgI0IAAgDjYCMCAAIAVBCnYgBXIgBUEUdnJBCnRBgPgfcSAOQQp2IA5yIA5BFHZyQf8DcXIgDEEKdiAMckEUdCAMckGAgMD/AXFyEIaAgIAAIgWtIhFCHoYgEYQgCoM3AwAgACAPEIaAgIAAIg6tIgpCHoYgCoQgCIM3AxhBAEHJACAOIAlGG0EAQQcgBSALRhtyIQVBACgChIqAgABFDQBBBCAAQQAgBUEAQQAQgICAgAALAkAgAUEQcUUNAAJAQQAoAoSKgIAARQ0AQQEgAEEEQQBBAEEAEICAgIAACyAAKQMIIghBARCHgICAACIJQRR2QYGIwABsIAApAyAiCkEBEIeAgIAAIgtxIAAoAmgiEHEhDCAAKAJkIgcgC3EgCUEKdkH/A3FBgYjAAGxxIQ4CQCAAKAJgIg0gC3EgCUH/A3FBgYjAAGxxIg8gDUcNACAOIAdHDQAgDCAQRg0BCwJAAkBBACgChIqAgAANAEEBIRIMAQtBAiAAQQQgDyAOIAwQgICAgABBACgChIqAgABFIRILIA4gD3IiBiAMchCCgICAACENIA8QhYCAgAAhECAOEIWAgIAAIA4gDSAGIAxxIA4gD3FyckF/cyIHcXIiBkH/+9//AWpBCXZBgYjAAHFBgIQgIAZrQf/73/8BcmogDnEgECAPIAdxciINIAZyIAwQhYCAgAAgDCAHcXIiB3IiDkEKdiAOciAOQRR2ckH/A3FBgYjAAGxBf3MiEHEgBnIhDiANQf/73/8BakEJdkGBiMAAcUGAhCAgDWtB//vf/wFyaiAPcSAQcSANciEGIAdB//vf/wFqQQl2QYGIwABxQYCEoIACIAdrQf/73/99cmogDHEgEHEgB3IhDAJAIBINAEEDIABBBCAGIA4gDBCAgICAAAsCQAJAIA5B//vf/wFqIAZB//vf/wFqcSAMQf/73/8BanFBgISggAJxQYCEoIACRw0AIAYgDnIgDHIiD0EKdiAPciAPQRR2ckH/A3FB/wNGDQELQQAhAkEAKAKEioCAAEUNBEEHIABBBCAGIA4gDBCAgICAAAwECyAAIAw2AmggACAONgJkIAAgBjYCYCAAIA5BCnYgDnIgDkEUdnJBCnRBgPgfcSAGQQp2IAZyIAZBFHZyQf8DcXIgDEEKdiAMckEUdCAMckGAgMD/AXFyEIaAgIAAIg6tIhFCHoYgEYQiEUIKiEL/+9//AYMgEUIKhkKAgICA/O///geDhCAIgzcDCCAAIA8QhoCAgAAiBq0iCEIehiAIhCIIQgqIQv/73/8BgyAIQgqGQoCAgID87//+B4OEIAqDNwMgQQBBkgEgBiALRhtBAEE4IA4gCUYbciEGQQAoAoSKgIAARQ0AQQQgAEEEIAZBAEEAEICAgIAAC0EAIQ9BACEOAkAgAUGAAnFFDQACQEEAKAKEioCAAEUNAEEBIABBCEEAQQBBABCAgICAAAsgACkDECIIQQIQh4CAgAAiDUEUdkGBiMAAbCAAKQMoIgpBAhCHgICAACIHcSAAKAKYASIScSEJIAAoApQBIhAgB3EgDUEKdkH/A3FBgYjAAGxxIQwCQCAAKAKQASIOIAdxIA1B/wNxQYGIwABscSILIA5HDQAgDCAQRw0AQQAhDiAJIBJGDQELAkACQEEAKAKEioCAAA0AQQEhEwwBC0ECIABBCCALIAwgCRCAgICAAEEAKAKEioCAAEUhEwsgDCALciIOIAlyEIKAgIAAIRAgCxCFgICAACESIAwQhYCAgAAgDCAQIA4gCXEgDCALcXJyQX9zIhBxciIOQf/73/8BakEJdkGBiMAAcUGAhCAgDmtB//vf/wFyaiAMcSASIAsgEHFyIgwgDnIgCRCFgICAACAJIBBxciIQciISQQp2IBJyIBJBFHZyQf8DcUGBiMAAbEF/cyIScSAOciEOIAxB//vf/wFqQQl2QYGIwABxQYCEICAMa0H/+9//AXJqIAtxIBJxIAxyIQwgEEH/+9//AWpBCXZBgYjAAHFBgISggAIgEGtB//vf/31yaiAJcSAScSAQciEJAkAgEw0AQQMgAEEIIAwgDiAJEICAgIAACwJAAkAgDkH/+9//AWogDEH/+9//AWpxIAlB//vf/wFqcUGAhKCAAnFBgISggAJHDQAgDCAOciAJciILQQp2IAtyIAtBFHZyQf8DcUH/A0YNAQtBACECQQAoAoSKgIAARQ0EQQcgAEEIIAwgDiAJEICAgIAADAQLIAAgCTYCmAEgACAONgKUASAAIAw2ApABIAAgDkEKdiAOciAOQRR2ckEKdEGA+B9xIAxBCnYgDHIgDEEUdnJB/wNxciAJQQp2IAlyQRR0IAlyQYCAwP8BcXIQhoCAgAAiDq0iEUIehiARhCIRQhSIQv/73/8BgyARQhSGQoCAgID87//+B4OEIAiDNwMQIAAgCxCGgICAACIMrSIIQh6GIAiEIghCFIhC//vf/wGDIAhCFIZCgICAgPzv//4Hg4QgCoM3AyhBAEGkAiAMIAdGG0EAQcADIA4gDUYbciEOQQAoAoSKgIAARQ0AQQQgAEEIIA5BAEEAEICAgIAACwJAIAUgAUHufXFyIAZyIgxBAnFFDQACQEEAKAKEioCAAEUNAEEBIABBAUEAQQBBABCAgICAAAsgACkDACIKQQEQh4CAgAAiCUEUdkGBiMAAbCAAKQMgIginQf/73/8BcSAIQh6Ip3IiC3EgACgCRCIQcSEFIAAoAkAiByALcSAJQQp2Qf8DcUGBiMAAbHEhAQJAIAsgACgCPCINcSAJQf8DcUGBiMAAbHEiBiANRw0AIAEgB0cNACAFIBBGDQELAkACQEEAKAKEioCAAA0AQQEhEAwBC0ECIABBASAGIAEgBRCAgICAAEEAKAKEioCAAEUhEAsgASAGciIPIAVyEIKAgIAAIQ0gBhCFgICAACEHIAEQhYCAgAAgASANIA8gBXEgASAGcXJyQX9zIg1xciIPQf/73/8BakEJdkGBiMAAcUGAhCAgD2tB//vf/wFyaiABcSAHIAYgDXFyIgEgD3IgBRCFgICAACAFIA1xciINciIHQQp2IAdyIAdBFHZyQf8DcUGBiMAAbEF/cyIHcSAPciEPIAFB//vf/wFqQQl2QYGIwABxQYCEICABa0H/+9//AXJqIAZxIAdxIAFyIQYgDUH/+9//AWpBCXZBgYjAAHFBgISggAIgDWtB//vf/31yaiAFcSAHcSANciEBAkAgEA0AQQMgAEEBIAYgDyABEICAgIAACwJAAkAgD0H/+9//AWogBkH/+9//AWpxIAFB//vf/wFqcUGAhKCAAnFBgISggAJHDQAgBiAPciABciIFQQp2IAVyIAVBFHZyQf8DcUH/A0YNAQtBACECQQAoAoSKgIAARQ0EQQcgAEEBIAYgDyABEICAgIAADAQLIAAgATYCRCAAIA82AkAgACAGNgI8IA9BCnYgD3IgD0EUdnJBCnRBgPgfcSAGQQp2IAZyIAZBFHZyQf8DcXIgAUEKdiABckEUdCABckGAgMD/AXFyEIaAgIAAIQEgACAFEIaAgIAAIgWtIhFCHoYgEYQgCIM3AyAgACABrSIIQh6GIAiEIghCCohC//vf/wGDIAhCCoZCgICAgPzv//4Hg4QgCoM3AwBBAEGSASAFIAtGG0EAQQcgASAJRhtyIQ9BACgChIqAgABFDQBBBCAAQQEgD0EAQQAQgICAgAALQQAhBkEAIQUCQCAOIAxyIgFBIHFFDQACQEEAKAKEioCAAEUNAEEBIABBBUEAQQBBABCAgICAAAsgACkDCCIIQQIQh4CAgAAiC0EUdkGBiMAAbCAAKQMoIgpBARCHgICAACINcSAAKAJ0IhBxIQwgACgCcCIHIA1xIAtBCnZB/wNxQYGIwABscSEOAkAgACgCbCIFIA1xIAtB/wNxQYGIwABscSIJIAVHDQAgDiAHRw0AQQAhBSAMIBBGDQELAkACQEEAKAKEioCAAA0AQQEhEgwBC0ECIABBBSAJIA4gDBCAgICAAEEAKAKEioCAAEUhEgsgDiAJciIFIAxyEIKAgIAAIQcgCRCFgICAACEQIA4QhYCAgAAgDiAHIAUgDHEgDiAJcXJyQX9zIgdxciIFQf/73/8BakEJdkGBiMAAcUGAhCAgBWtB//vf/wFyaiAOcSAQIAkgB3FyIg4gBXIgDBCFgICAACAMIAdxciIHciIQQQp2IBByIBBBFHZyQf8DcUGBiMAAbEF/cyIQcSAFciEFIA5B//vf/wFqQQl2QYGIwABxQYCEICAOa0H/+9//AXJqIAlxIBBxIA5yIQ4gB0H/+9//AWpBCXZBgYjAAHFBgISggAIgB2tB//vf/31yaiAMcSAQcSAHciEMAkAgEg0AQQMgAEEFIA4gBSAMEICAgIAACwJAAkAgBUH/+9//AWogDkH/+9//AWpxIAxB//vf/wFqcUGAhKCAAnFBgISggAJHDQAgDiAFciAMciIJQQp2IAlyIAlBFHZyQf8DcUH/A0YNAQtBACECQQAoAoSKgIAARQ0EQQcgAEEFIA4gBSAMEICAgIAADAQLIAAgDDYCdCAAIAU2AnAgACAONgJsIAAgBUEKdiAFciAFQRR2ckEKdEGA+B9xIA5BCnYgDnIgDkEUdnJB/wNxciAMQQp2IAxyQRR0IAxyQYCAwP8BcXIQhoCAgAAiBa0iEUIehiARhCIRQhSIQv/73/8BgyARQhSGQoCAgID87//+B4OEIAiDNwMIIAAgCRCGgICAACIOrSIIQh6GIAiEIghCCohC//vf/wGDIAhCCoZCgICAgPzv//4Hg4QgCoM3AyhBAEGkAiAOIA1GG0EAQTggBSALRhtyIQVBACgChIqAgABFDQBBBCAAQQUgBUEAQQAQgICAgAALAkAgAUHAAHFFDQACQEEAKAKEioCAAEUNAEEBIABBBkEAQQBBABCAgICAAAsgACkDECIIp0H/+9//AXEgCEIeiKdyIgtBFHZBgYjAAGwgACkDGCIKQQIQh4CAgAAiDXEgACgCgAEiEnEhDCAAKAJ8IhAgDXEgC0EKdkH/A3FBgYjAAGxxIQ4CQCAAKAJ4IgcgDXEgC0H/A3FBgYjAAGxxIgkgB0cNACAOIBBHDQAgDCASRg0BCwJAAkBBACgChIqAgAANAEEBIRMMAQtBAiAAQQYgCSAOIAwQgICAgABBACgChIqAgABFIRMLIA4gCXIiBiAMchCCgICAACEHIAkQhYCAgAAhEiAOEIWAgIAAIA4gByAGIAxxIA4gCXFyckF/cyIQcXIiBkH/+9//AWpBCXZBgYjAAHFBgIQgIAZrQf/73/8BcmogDnEgEiAJIBBxciIHIAZyIAwQhYCAgAAgDCAQcXIiEHIiDkEKdiAOciAOQRR2ckH/A3FBgYjAAGxBf3MiEnEgBnIhDiAHQf/73/8BakEJdkGBiMAAcUGAhCAgB2tB//vf/wFyaiAJcSAScSAHciEGIBBB//vf/wFqQQl2QYGIwABxQYCEoIACIBBrQf/73/99cmogDHEgEnEgEHIhDAJAIBMNAEEDIABBBiAGIA4gDBCAgICAAAsCQAJAIA5B//vf/wFqIAZB//vf/wFqcSAMQf/73/8BanFBgISggAJxQYCEoIACRw0AIAYgDnIgDHIiCUEKdiAJciAJQRR2ckH/A3FB/wNGDQELQQAhAkEAKAKEioCAAEUNBEEHIABBBiAGIA4gDBCAgICAAAwECyAAIAw2AoABIAAgDjYCfCAAIAY2AnggACAOQQp2IA5yIA5BFHZyQQp0QYD4H3EgBkEKdiAGciAGQRR2ckH/A3FyIAxBCnYgDHJBFHQgDHJBgIDA/wFxchCGgICAACIOrSIRQh6GIBGEIAiDNwMQIAAgCRCGgICAACIGrSIIQh6GIAiEIghCFIhC//vf/wGDIAhCFIZCgICAgPzv//4Hg4QgCoM3AxhBAEHJACAGIA1GG0EAQcADIA4gC0YbciEGQQAoAoSKgIAARQ0AQQQgAEEGIAZBAEEAEICAgIAAC0EAIQxBACEOAkAgDyABQZ1/cXIgBXIiD0EEcUUNAAJAQQAoAoSKgIAARQ0AQQEgAEECQQBBAEEAEICAgIAACyAAKQMAIgpBAhCHgICAACILQRR2QYGIwABsIAApAygiCKdB//vf/wFxIAhCHoinciINcSAAKAJQIhBxIQUgACgCTCIHIA1xIAtBCnZB/wNxQYGIwABscSEBAkAgDSAAKAJIIg5xIAtB/wNxQYGIwABscSIJIA5HDQAgASAHRw0AQQAhDiAFIBBGDQELAkACQEEAKAKEioCAAA0AQQEhEwwBC0ECIABBAiAJIAEgBRCAgICAAEEAKAKEioCAAEUhEwsgASAJciIOIAVyEIKAgIAAIQcgCRCFgICAACESIAEQhYCAgAAgASAHIA4gBXEgASAJcXJyQX9zIhBxciIOQf/73/8BakEJdkGBiMAAcUGAhCAgDmtB//vf/wFyaiABcSASIAkgEHFyIgcgDnIgBRCFgICAACAFIBBxciIQciIBQQp2IAFyIAFBFHZyQf8DcUGBiMAAbEF/cyIScSAOciEBIAdB//vf/wFqQQl2QYGIwABxQYCEICAHa0H/+9//AXJqIAlxIBJxIAdyIQ4gEEH/+9//AWpBCXZBgYjAAHFBgISggAIgEGtB//vf/31yaiAFcSAScSAQciEFAkAgEw0AQQMgAEECIA4gASAFEICAgIAACwJAAkAgAUH/+9//AWogDkH/+9//AWpxIAVB//vf/wFqcUGAhKCAAnFBgISggAJHDQAgDiABciAFciIJQQp2IAlyIAlBFHZyQf8DcUH/A0YNAQtBACECQQAoAoSKgIAARQ0EQQcgAEECIA4gASAFEICAgIAADAQLIAAgBTYCUCAAIAE2AkwgACAONgJIIAFBCnYgAXIgAUEUdnJBCnRBgPgfcSAOQQp2IA5yIA5BFHZyQf8DcXIgBUEKdiAFckEUdCAFckGAgMD/AXFyEIaAgIAAIQEgACAJEIaAgIAAIgWtIhFCHoYgEYQgCIM3AyggACABrSIIQh6GIAiEIghCFIhC//vf/wGDIAhCFIZCgICAgPzv//4Hg4QgCoM3AwBBAEGkAiAFIA1GG0EAQQcgASALRhtyIQ5BACgChIqAgABFDQBBBCAAQQIgDkEAQQAQgICAgAALAkAgBiAPciIBQQhxRQ0AAkBBACgChIqAgABFDQBBASAAQQNBAEEAQQAQgICAgAALIAApAwgiCKdB//vf/wFxIAhCHoinciIJQRR2QYGIwABsIAApAxgiCkEBEIeAgIAAIgtxIAAoAlwiEHEhBiAAKAJYIgcgC3EgCUEKdkH/A3FBgYjAAGxxIQUCQCAAKAJUIg0gC3EgCUH/A3FBgYjAAGxxIg8gDUcNACAFIAdHDQAgBiAQRg0BCwJAAkBBACgChIqAgAANAEEBIRIMAQtBAiAAQQMgDyAFIAYQgICAgABBACgChIqAgABFIRILIAUgD3IiDCAGchCCgICAACENIA8QhYCAgAAhECAFEIWAgIAAIAUgDSAMIAZxIAUgD3FyckF/cyIHcXIiDEH/+9//AWpBCXZBgYjAAHFBgIQgIAxrQf/73/8BcmogBXEgECAPIAdxciINIAxyIAYQhYCAgAAgBiAHcXIiB3IiBUEKdiAFciAFQRR2ckH/A3FBgYjAAGxBf3MiEHEgDHIhBSANQf/73/8BakEJdkGBiMAAcUGAhCAgDWtB//vf/wFyaiAPcSAQcSANciEMIAdB//vf/wFqQQl2QYGIwABxQYCEoIACIAdrQf/73/99cmogBnEgEHEgB3IhBgJAIBINAEEDIABBAyAMIAUgBhCAgICAAAsCQAJAIAVB//vf/wFqIAxB//vf/wFqcSAGQf/73/8BanFBgISggAJxQYCEoIACRw0AIAwgBXIgBnIiD0EKdiAPciAPQRR2ckH/A3FB/wNGDQELQQAhAkEAKAKEioCAAEUNBEEHIABBAyAMIAUgBhCAgICAAAwECyAAIAY2AlwgACAFNgJYIAAgDDYCVCAAIAVBCnYgBXIgBUEUdnJBCnRBgPgfcSAMQQp2IAxyIAxBFHZyQf8DcXIgBkEKdiAGckEUdCAGckGAgMD/AXFyEIaAgIAAIgWtIhFCHoYgEYQgCIM3AwggACAPEIaAgIAAIgatIghCHoYgCIQiCEIKiEL/+9//AYMgCEIKhkKAgICA/O///geDhCAKgzcDGEEAQckAIAYgC0YbQQBBOCAFIAlGG3IhDEEAKAKEioCAAEUNAEEEIABBAyAMQQBBABCAgICAAAtBACEFAkAgAUGAAXFFDQACQEEAKAKEioCAAEUNAEEBIABBB0EAQQBBABCAgICAAAsgACkDECIIQQEQh4CAgAAiC0EUdkGBiMAAbCAAKQMgIgpBAhCHgICAACINcSAAKAKMASIScSEPIAAoAogBIhAgDXEgC0EKdkH/A3FBgYjAAGxxIQYCQCAAKAKEASIHIA1xIAtB/wNxQYGIwABscSIJIAdHDQAgBiAQRw0AIA8gEkYNAQsCQAJAQQAoAoSKgIAADQBBASESDAELQQIgAEEHIAkgBiAPEICAgIAAQQAoAoSKgIAARSESCyAGIAlyIgUgD3IQgoCAgAAhByAJEIWAgIAAIRAgBhCFgICAACAGIAcgBSAPcSAGIAlxcnJBf3MiB3FyIgVB//vf/wFqQQl2QYGIwABxQYCEICAFa0H/+9//AXJqIAZxIBAgCSAHcXIiBiAFciAPEIWAgIAAIA8gB3FyIgdyIhBBCnYgEHIgEEEUdnJB/wNxQYGIwABsQX9zIhBxIAVyIQUgBkH/+9//AWpBCXZBgYjAAHFBgIQgIAZrQf/73/8BcmogCXEgEHEgBnIhBiAHQf/73/8BakEJdkGBiMAAcUGAhKCAAiAHa0H/+9//fXJqIA9xIBBxIAdyIQ8CQCASDQBBAyAAQQcgBiAFIA8QgICAgAALAkACQCAFQf/73/8BaiAGQf/73/8BanEgD0H/+9//AWpxQYCEoIACcUGAhKCAAkcNACAGIAVyIA9yIglBCnYgCXIgCUEUdnJB/wNxQf8DRg0BC0EAIQJBACgChIqAgABFDQRBByAAQQcgBiAFIA8QgICAgAAMBAsgACAPNgKMASAAIAU2AogBIAAgBjYChAEgACAFQQp2IAVyIAVBFHZyQQp0QYD4H3EgBkEKdiAGciAGQRR2ckH/A3FyIA9BCnYgD3JBFHQgD3JBgIDA/wFxchCGgICAACIFrSIRQh6GIBGEIhFCCohC//vf/wGDIBFCCoZCgICAgPzv//4Hg4QgCIM3AxAgACAJEIaAgIAAIgatIghCHoYgCIQiCEIUiEL/+9//AYMgCEIUhkKAgICA/O///geDhCAKgzcDIEEAQZIBIAYgDUYbQQBBwAMgBSALRhtyIQVBACgChIqAgABFDQBBBCAAQQcgBUEAQQAQgICAgAALIA4gAUHzfnFyIAxyIAVyIQEMAAsLAkADQCABQTBGDQEgBSAAIAFqKQMAe6dqIQUgAUEIaiEBDAALCwJAIAVBNkcNAEEAIQ8CQANAIA9BCUYNASADIA9BA25BEmwgD0EDbGpqIQxBACEGAkADQCAGQQNGDQECQCAAIA9BDGxqIAZBAnRqQTBqKAIAIg4QhYCAgAAgDkYNAEEAIQJBACgChIqAgABFDQZBByAAIA8gACAPQQxsaiIBQTBqKAIAIAFBNGooAgAgAUE4aigCABCAgICAAAwGCwJAIANFDQBBACEBIAwhBQNAIAFBHkYNASAFIA4gAXZB/wNxaEEBajoAACAFQQFqIQUgAUEKaiEBDAALCyAMQQlqIQwgBkEBaiEGDAALCyAPQQFqIQ8MAAsLQQEhAkEAKAKEioCAAEUNAUEIIABBAEEAQQBBABCAgICAAAwBCwJAAkAgBUHPAEsNAEE3IQ5BACEBIAAhBkEAIQsDQAJAIAFBBkcNACAAIAtBA3RqKQMAIgoQiICAgAAiAUEAIAFrca1CgYjAgISggAJ+IAqDIREMAwsgASALIAYpAwB7pyIMQQlLIA4gDEtxIg8bIQsgDCAOIA8bIQ4gBkEIaiEGIAFBAWohAQwACwtBAyEUQQEhFUEAIRYgBCEXQQAhGEECIRkDQAJAIBhBCEsiGg0AIAAgFmoiAUE4aigCACEGIAFBNGooAgAhDiABQTBqKAIAIQELAkACQCAVQQhLIhtFDQAMAQsgACAWaiIMQcQAaigCACEJIAxBwABqKAIAIQ8gDEE8aigCACEMCwJAAkAgGUEISyIcRQ0ADAELIAAgFmoiC0HQAGooAgAhByALQcwAaigCACENIAtByABqKAIAIQsLAkACQCAUQQhLIh1FDQAMAQsgACAWaiIQQdwAaigCACETIBBB2ABqKAIAIRIgEEHUAGooAgAhEAsgDiABciIeIAZyIh9BCnYgH0EUdnIgH3EiH0EKdiAfckH/A3EgH0EUdnIiICAOQRR2IiEgDkEKdiIiciIjIA5yIh8gAUEUdiIkIAFBCnYiJXIiJiABciInciAGQRR2IiggBkEKdiIpciIqIAZycSAnIB9xckH/A3EiK3EhLCAPQRR2Ii0gD0EKdiIuciIvIA9yIh8gDEEUdiIwIAxBCnYiMXIiMiAMciInciAJQRR2IjMgCUEKdiI0ciI1IAlycSAnIB9xckH/A3EhJyAPIAxyIjYgCXIiH0EKdiAfQRR2ciAfcSIfQQp2IB9yQf8DcSAfQRR2ciE3IA1BFHYiOCANQQp2IjlyIjogDXIiHyALQRR2IjsgC0EKdiI8ciI9IAtyIj5yIAdBFHYiPyAHQQp2IkByIkEgB3JxID4gH3FyIT4gDSALciJCIAdyIh9BCnYgH0EUdnIgH3EiH0EKdiAfckH/A3EhQyAfQRR2IUQgEEEUdiJFIBBBCnYiRnIiRyAQciIfIBJBFHYiSCASQQp2IklyIkogEnIiS3EhTCBLIB9yIBNBFHYiTSATQQp2Ik5yIk8gE3JxIUsgEiAQciJQIBNyIh9BCnYgH0EUdnIgH3EiH0EKdiAfciFRAkAgGg0AIBcgLCAOIAFzIAZzIlJBCnYgUnIgUkEUdnJxQQl0ICsgHiAGcSAOIAFxciIeQQp2IB5yIB5BFHZyQX9zQYB8cnFyNgIACyBLIExyIUsgUUH/A3EhTCAfQRR2IVEgPkH/A3EhHyBDIERyIT4gNyAncSFEAkAgGw0AIBdBBGogRCAPIAxzIAlzIkNBCnYgQ3IgQ0EUdnJxQQl0ICcgNiAJcSAPIAxxciJDQQp2IENyIENBFHZyQX9zQYB8cnFyNgIACyBLQf8DcSEnIEwgUXIhQyA+IB9xIUsCQCAcDQAgF0EIaiBLIA0gC3MgB3MiTEEKdiBMciBMQRR2cnFBCXQgHyBCIAdxIA0gC3FyIkxBCnYgTHIgTEEUdnJBf3NBgHxycXI2AgALIEMgJ3EhHwJAIB0NACAXQQxqIB8gEiAQcyATcyJMQQp2IExyIExBFHZycUEJdCAnIFAgE3EgEiAQcXIiTEEKdiBMciBMQRR2ckF/c0GAfHJxcjYCAAsCQCAaDQAgBCAYQQlqQQJ0aiAsICIgDnMgIXMgJSABcyAkc3IgKSAGcyAoc3JxQQl0ICAgIyAOcSAmIAFxciAqIAZxciIBQQp2IAFyQf8DcSABQRR2ckF/c3FyNgIACwJAIBsNACAEIBVBCWpBAnRqIEQgLiAPcyAtcyAxIAxzIDBzciA0IAlzIDNzcnFBCXQgNyAvIA9xIDIgDHFyIDUgCXFyIgFBCnYgAXJB/wNxIAFBFHZyQX9zcXI2AgALAkAgHA0AIAQgGUEJakECdGogSyA5IA1zIDhzIDwgC3MgO3NyIEAgB3MgP3NycUEJdCA+IDogDXEgPSALcXIgQSAHcXIiAUEKdiABckH/A3EgAUEUdnJBf3NxcjYCAAsCQCAdDQAgBCAUQQlqQQJ0aiAfIEkgEnMgSHMgRiAQcyBFc3IgTiATcyBNc3JxQQl0IEMgSiAScSBHIBBxciBPIBNxciIBQQp2IAFyQf8DcSABQRR2ckF/c3FyNgIACyAYQQRqIRggF0EQaiEXIBVBBGohFSAZQQRqIRkgFEEEaiEUIBZBMGoiFkGQAUcNAAtBACAAKQMAIggQiICAgAAiBiAIp0H/+9//AXEiDiAIQh6IpyIMciIBQQp2Ig9B/wNxIgkgAUH/A3EiC3IgAUEUdiINcSAPIAtxciAOIAxxIg5BCnYgDnIgDkEUdnJxIA0gAXEgCXFyQX9zcSIBIAYgARsiAUEJdCABciAEKAIEIg4gBCgCACIGciIMIAQoAggiD3EgDiAGcXJxIgZB/wNxIglBf0EAIAEgDCAPcnEiDhsgBkH/A0siD2sgCUEARyIJayAGQQl2IgsgDnEiDUEARyIHa0EEdCAIe6dqQeQAIAEbIgZB4wBKIgwbIA0gDCAJciIJGyAOIAsgASAPGyAOGyAJIAdyIgkbIAApAwgiCBCIgICAACIPIAinQf/73/8BcSIOIAhCHoinIgtyIgFBCnYiDUH/A3EiByABQf8DcSIQciABQRR2IhJxIA0gEHFyIA4gC3EiDkEKdiAOciAOQRR2cnEgEiABcSAHcXJBf3NxIgEgDyABGyIBQQl0IAFyIAQoAhAiDiAEKAIMIg9yIgsgBCgCFCINcSAOIA9xcnEiD0H/A3EiB0F/QQAgASALIA1ycSIOGyAPQf8DSyILayAHQQBHIg1rIA9BCXYiDyAOcSIHQQBHIhBrQQR0IAh7p2pB5AAgARsiEkHkACAGIAkbIAYgDBsiCU4iBhsgByAGIA1yIgwbIA4gDyABIAsbIA4bIAwgEHIiDxsgACkDECIIEIiAgIAAIgwgCKdB//vf/wFxIg4gCEIeiKciC3IiAUEKdiINQf8DcSIHIAFB/wNxIhByIAFBFHYiE3EgDSAQcXIgDiALcSIOQQp2IA5yIA5BFHZycSATIAFxIAdxckF/c3EiASAMIAEbIgFBCXQgAXIgBCgCHCIOIAQoAhgiDHIiCyAEKAIgIg1xIA4gDHFycSIMQf8DcSIHQX9BACABIAsgDXJxIg4bIAxB/wNLIgtrIAdBAEciDWsgDEEJdiIMIA5xIgdBAEciEGtBBHQgCHunakHkACABGyITIAkgEiAGIA9xIg8bIglOIgYbIAcgBiANciINGyAOIAwgASALGyAOGyANIBByIgsbIAApAxgiCBCIgICAACIMIAinQf/73/8BcSIOIAhCHoinIg1yIgFBCnYiB0H/A3EiECABQf8DcSISciABQRR2IhZxIAcgEnFyIA4gDXEiDkEKdiAOciAOQRR2cnEgFiABcSAQcXJBf3NxIgEgDCABGyIBQQl0IAFyIAQoAjAiDiAEKAIkIgxyIg0gBCgCPCIHcSAOIAxxcnEiDEH/A3EiEEF/QQAgASANIAdycSIOGyAMQf8DSyINayAQQQBHIgdrIAxBCXYiDCAOcSIQQQBHIhJrQQR0IAh7p2pB5AAgARsiFiAJIBMgBiALcSILGyIJTiIGGyAQIAYgB3IiBxsgDiAMIAEgDRsgDhsgByASciINGyAAKQMgIggQiICAgAAiDCAIp0H/+9//AXEiDiAIQh6IpyIHciIBQQp2IhBB/wNxIhIgAUH/A3EiE3IgAUEUdiIXcSAQIBNxciAOIAdxIg5BCnYgDnIgDkEUdnJxIBcgAXEgEnFyQX9zcSIBIAwgARsiAUEJdCABciAEKAI0Ig4gBCgCKCIMciIHIAQoAkAiEHEgDiAMcXJxIgxB/wNxIhJBf0EAIAEgByAQcnEiDhsgDEH/A0siB2sgEkEARyIQayAMQQl2IgwgDnEiEkEARyITa0EEdCAIe6dqQeQAIAEbIhcgCSAWIAYgDXEiDRsiCU4iBhsgEiAGIBByIhAbIA4gDCABIAcbIA4bIBAgE3IiBxsgACkDKCIIEIiAgIAAIgwgCKdB//vf/wFxIg4gCEIeiKciEHIiAUEKdiISQf8DcSITIAFB/wNxIhZyIAFBFHYiFHEgEiAWcXIgDiAQcSIOQQp2IA5yIA5BFHZycSAUIAFxIBNxckF/c3EiASAMIAEbIgFBCXQgAXIgBCgCOCIOIAQoAiwiDHIiECAEKAJEIhJxIA4gDHFycSIMQf8DcSITQX9BACABIBAgEnJxIg4bIAxB/wNLIhBrIBNBAEciEmsgDEEJdiIMIA5xIhNBAEciFmtBBHQgCHunakHkACABGyAJIBcgBiAHcSIHG04iBhsgEyAGIBJyIgkbIA4gDCABIBAbIA4bIAkgFnIiARsiDkEAIA5rca1CgYjAgISggAJ+IAAgD0EBc0ECIAsbQQMgDRtBBCAHG0EFIAEbQQUgBhsiC0EDdGopAwAiCoMhEQsgEUIAIBF9gyEIAkAgAkEBRw0AIAVBgAFJDQAgCntC8ACDUA0AIAggEYUiCiAKQn98g0IAUg0AIABBMGohByALQQNsIRAgC0F9aiESQQAhDUEAIQ8DQAJAIA1BA0cNACAKIAggD0EAShshCAwCCyAHIA0gEGogEiANQQNsaiALQQNJIg4bQQxsaiEFQQAhASAIIA0Qh4CAgAAhBiAKIA0Qh4CAgAAhDANAAkAgAUEeRw0AIA1BAWohDQwCCyAPIAUoAgAiCSAMIAF2Qf8DcUGBiMAAbCAMIA4bcWlrIAkgBiABdkH/A3FBgYjAAGwgBiAOG3FpaiEPIAVBBGohBSABQQpqIQEMAAsLCyAEIABBoAH8CgAAIAQgC0EDdGoiASAIIBGFIAEpAwCFNwMAQQcgC0EDbHRByQAgC0F9anQgC0EDSRshAQJAQQAoAoSKgIAARQ0AQQUgACALIAh6p0EAQQAQgICAgAALIAQgASACIAMQhICAgAAiBSACRg0AAkBBACgChIqAgABFDQBBBiAAIAsgCHqnQQBBABCAgICAAAsgACALQQN0aiIOIA4pAwAgCIU3AwAgACABIAIgBWsgAyAFQdEAbGpBACADGxCEgICAACAFaiECCyAEQaABaiSAgICAACACCzYBAX8gAEH/+9//AWogAHEiAUH/+9//AWpBCXZBgYjAAHFBgISggAIgAWtB//vf/31yaiAAcQtLAQJ/IAAQgoCAgAAiAUF/cyAAcSICQf/73/8BaiACcSICQf/73/8BaiACcUH/+9//AWpBgISggAJxIgIgAkEJdmsgAXFBf3MgAHELbgEDfyAApyICQf/73/8BcSEDIABCHoinIQQCQAJAAkAgAQ4DAAIBAgsgAyAEcg8LIARBCnQgBEEUdnIgA0EKdiACQRR0cnJB//vf/wFxDwsgBEEUdCAEQQp2ciADQRR2IAJBCnRyckH/+9//AXELRAEDfyAAp0H/+9//AXEiASAAQh6IpyICciIDQQp2IANxIAEgAnFyIgEgA0EUdiADcXIiA0EKdiADckH/A3EgAUEUdnILCABBgIiAgAALCABB4IiAgAALIQBBACABNgKEioCAAEGAiICAACAAQeCIgIAAEIGAgIAACw==';
+const moduleBytes = Uint8Array.from(atob(wasm), ch => ch.charCodeAt(0));
+const engine = new WebAssembly.Instance(new WebAssembly.Module(moduleBytes), {env: {frame}}).exports;
+const grid = new Uint8Array(engine.memory.buffer, engine.puzzle(), 81);
+const output = new Uint8Array(engine.memory.buffer, engine.solutions(), 162);
+
+const events = ['start','visit','project','single','feedback','guess','retry','fail','done'];
+let steps, pending, branch, path, clipped;
+
+// Each saved state is six pairs of 32-bit half-words and 27 box rows.
+// Serialize a group's independent visits in C order. A sibling cannot
+// reschedule another sibling, so we can show the queue after each visit.
+function frame(event, ptr, k, a, b, c) {
+    let kind = events[event];
+    if (steps.length >= 18000 && kind !== 'done') {
+        clipped = true;
+        return;
+    }
+    if (kind === 'visit') {
+        pending &= ~(1 << k);
+        return;
+    }
+    if (kind === 'guess' || kind === 'retry') {
+        // The second child reuses the parent address. Locate the most
+        // recent unmatched first child at this address when unwinding.
+        const retry = kind === 'retry';
+        let parent = steps.length - 1;
+        if (retry) {
+            while (path.at(-1).ptr !== ptr || path.at(-1).retry) path.pop();
+            parent = path.pop().parent;
+        }
+        path.push({ptr, retry, parent});
+        branch = {kind, band:k, digit:a % 10 + 1, lane:Math.floor(a / 10), parent};
+        return;
+    }
+    const raw = new Uint32Array(engine.memory.buffer, ptr, 39).slice();
+    const meta = {kind};
+    if (kind === 'start') {
+        pending = k;
+        if (branch) Object.assign(meta, branch);
+        branch = null;
+    } else if (kind !== 'done') {
+        meta.box = k;
+        if (kind === 'feedback') {
+            pending |= a;
+            if (!a) return;
+        } else {
+            // Expose the local, intermediate registers before the store.
+            raw.set([a,b,c], 12 + k*3);
+            const prev = steps.at(-1).raw;
+            const i = 12 + 3*k;
+            if (kind !== 'fail' && (prev[i] & 0x3fffffff) === a && prev[i+1] === b && prev[i+2] === c) return;
+        }
+    }
+    steps.push({...meta, raw, pending:kind === 'done' ? 0 : pending, depth:path.length});
+}
+
+function shuffled(n) {
+    const values = Array.from({length:n}, (_, i) => i);
+    for (let i=n-1; i>0; --i) {
+        const j = Math.floor(Math.random() * (i+1));
+        [values[i], values[j]] = [values[j], values[i]];
+    }
+    return values;
+}
+
+function generate(target) {
+    // Randomize the three disjoint diagonal boxes, then ask C to fill
+    // the rest. Keep a deletion only if counting to two proves uniqueness.
+    for (let trial=0; trial<24; trial++) {
+        grid.fill(0);
+        for (const base of [0,30,60]) {
+            shuffled(9).forEach((value,i) => grid[base+9*Math.floor(i/3)+i%3] = value+1);
+        }
+        if (!engine.run(1,0)) continue;
+        grid.set(output.subarray(0,81));
+        let clues = 81;
+        for (const i of shuffled(81)) {
+            const saved = grid[i];
+            grid[i] = 0;
+            if (engine.run(2,0) !== 1) grid[i] = saved;
+            else if (--clues === target) return;
+        }
+    }
+    throw new Error('Could not reach this clue count. Try generating another grid.');
+}
+
+function solve({puzzle, target, check}) {
+    if (target) generate(target);
+    else grid.set(puzzle);
+    const count = engine.run(2,0);
+    if (check) return {count};
+    steps = [];
+    path = [];
+    branch = null;
+    clipped = false;
+    const found = engine.run(1,1);
+    if (!found) steps.push({...steps.at(-1), kind:'unsat'});
+    return {puzzle:Array.from(grid), count, steps, clipped};
+}
+
+self.onmessage = ({data}) => {
+    try { self.postMessage(solve(data)); }
+    catch (error) { self.postMessage({error:error.message}); }
+};
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const all = selector => [...document.querySelectorAll(selector)];
+const paths = {
+    print:'<path d="M6 8V3h12v5M6 18H3V8h18v10h-3M6 14h12v7H6ZM17 11h1"/>',
+    playCircle:'<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4Z" fill="currentColor"/>',
+    pencil:'<path d="m15 5 4 4M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15Z"/>',
+    book:'<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>',
+    plus:'<path d="M5 12h14M12 5v14"/>',
+    restart:'<path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/>',
+    prev:'<path d="M5 5v14M19 5 9 12l10 7Z" fill="currentColor"/>',
+    next:'<path d="M19 5v14M5 5l10 7-10 7Z" fill="currentColor"/>',
+    play:'<path d="M5 3.8v16.4q0 1.6 1.3.8L20 13q1.6-1 0-2L6.3 3q-1.3-.8-1.3.8" fill="currentColor"/>',
+    pause:'<path d="M6 4h3v16H6zM15 4h3v16h-3z" fill="currentColor"/>',
+    down:'<path d="m5 9 7 7 7-7"/>',
+    skip:'<path d="m4 6 6 6-6 6m9-12 6 6-6 6"/>',
+    route:'<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M8 6h9a3 3 0 1 1 0 6H7a3 3 0 1 0 0 6h9"/>',
+    layers:'<path d="M2 7 12 2l10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/>',
+    list:'<path d="M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2" stroke-width="2.3"/>',
+    bulb:'<path d="M9 17c0-4-4-4-4-9a7 7 0 1 1 14 0c0 5-4 5-4 9ZM9 20h6m-5 2h4M12 17v-6m-2-2 2 2 2-2"/>',
+    check:'<path d="m5 12 5 5L20 6"/>',
+    checkCircle:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    x:'<path d="M5 5l14 14m0-14L5 19"/>',
+    undo:'<path d="m9 4-6 6 6 6M3 10h11q7 0 7 9"/>',
+    erase:'<path d="m3 13 10-10 8 8-9 10H8l-5-5Z M8 8l9 9M12 21h10"/>',
+    code:'<path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-14-4 18"/>',
+    arrow:'<path d="M3 12h18m-7-7 7 7-7 7"/>'
+};
+const icon = name => '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">'+paths[name]+'</svg>';
+all('[data-icon]').forEach(el => el.outerHTML = icon(el.dataset.icon));
+</script>
+<script id="model">
+'use strict';
+const range = n => Array.from({length:n}, (_,i) => i);
+const nine = range(9), six = range(6), three = range(3), cells = range(81);
+const digitBit = d => 1 << (d-1);
+const digits = mask => nine.map(i => i+1).filter(d => mask & digitBit(d));
+const single = mask => mask && !(mask & (mask-1)) ? 32-Math.clz32(mask) : 0;
+const row = i => Math.floor(i/9), col = i => i%9, third = i => Math.floor(i/3);
+const boxOf = i => third(row(i))*3+third(col(i));
+const boxes = nine.map(k => cells.filter(i => boxOf(i) === k));
+const alphabet = 'ABCDEFGHI';
+const coord = i => alphabet[row(i)] + (col(i)+1);
+const bandOf = (i,v) => v ? 3+third(col(i)) : third(row(i));
+const boxPos = (i,b) => third(b<3 ? col(i) : row(i));
+const line = (i,b) => (b<3 ? row(i) : col(i))%3;
+const axis = b => b<3 ? 'row' : 'column';
+const inBand = (i,b) => bandOf(i,b>=3) === b;
+const label = (b,l) => (b<3 ? alphabet : '123456789')[(b%3)*3+l];
+const bandName = b => (b<3 ? 'Rows ' : 'Cols ')+label(b,0)+'–'+label(b,2);
+// C orders the six lanes by offset, first forward then reverse.
+const perm = six.map(p => three.map(j => (p%3+(p<3 ? j : 3-j))%3));
+const order = (b,p) => perm[p].map(l => label(b,l)).join(' ');
+function lane(raw,b,p) {
+    // Lane 3 straddles the low and high halves of the 64-bit word.
+    const lo=raw[b*2], hi=raw[b*2+1];
+    if (p<3) return (lo >>> (10*p)) & 511;
+    if (p===3) return ((lo>>>30) | (hi<<2)) & 511;
+    return (hi >>> (10*p-32)) & 511;
+}
+function cell(raw,i) {
+    return (raw[12 + boxOf(i)*3 + row(i)%3] >>> (10*(i%3))) & 511;
+}
+const allowed = (raw,b,d) => six.filter(p => lane(raw,b,p) & digitBit(d));
+const fits = (i,b,p) => perm[p][boxPos(i,b)] === line(i,b);
+const possible = (raw,i,b,d) => allowed(raw,b,d).some(p => fits(i,b,p));
+const placed = (step,prev) => step.box == null || !['project','single'].includes(step.kind) ? [] :
+    boxes[step.box].filter(i => single(cell(step.raw,i)) && !single(cell(prev.raw,i)));
+
+const presets = [
+    ['Classic Sudoku','Learn the six patterns. No guesses needed.','530070000600190000098000060800060003400803001700020006060000280000419005000080079'],
+    ['Everest','Watch a guess fail and follow the other branch.','800000000003600000070090200050007000000045700000100030001000068008500010090000400'],
+    ['Two solutions','See why a finished grid may not be unique.','8596124377.38541.91.43795.8986147352375268914241593786432981675617425893598736241']
+];
+let puzzle, count, steps, clipped, index=0, tab='walk', manual=false, candidates=false;
+let selected=-1, pin=null, preview=-1, timer=null, info, entries, marks, undo, pencil=false;
+const current = () => steps[index];
+const previous = () => steps[Math.max(0,index-1)];
+const press = (el,on) => {
+    el.classList.toggle('active',on);
+    el.setAttribute('aria-pressed',String(on));
+};
+// Pick a concrete witness for each simultaneous C update. Explanations
+// read the old and new masks, never the final solution.
+function explain(s,prev,givens,solutionCount,shortened=false) {
+    const {raw,kind,box:k} = s;
+    const before = prev.raw;
+    const group = boxes[k];
+    if (kind === 'start') {
+        const first = givens.findIndex(Boolean);
+        const b = first<0 ? 0 : bandOf(first,false);
+        const d = first<0 ? 1 : givens[first];
+        const n = allowed(raw,b,d).length;
+        if (first < 0) return {b,d,phase:'Setup',title:'Six ways to place a 1',
+            body:'In these three rows, each box needs a 1 on a different row. All six orders are still possible.',
+            tip:'Sketch the three rows and try assigning each one to a different box. With no clues, every order works.'};
+        return {b,d,phase:'Read the clues',title:'Where can '+d+' go?',
+            body:'Each of these three boxes needs a <b>'+d+'</b> in a different row. The '+d+' at <b>'+coord(first)+'</b> takes row '+alphabet[row(first)]+'. '+(n===2?'Two row patterns remain.':n===1?'Together, the clues fix all three rows.':'The clues leave no matching pattern.'),
+            tip:'Cross out row '+alphabet[row(first)]+' for '+d+' in the other two boxes. '+(n===2?'Scan the columns for another '+d+'. The green dots pass both checks.':'Repeat for the other clues, then turn the grid sideways and check the columns.')};
+    }
+    if (kind === 'guess' || kind === 'retry') {
+        const {band:b,digit:d,lane:p}=s;
+        const guess=kind==='guess', pattern='<b>'+order(b,p)+'</b>';
+        return {b,d,phase:guess?'Trial pattern':'Backtrack',
+            title:guess?'Try one pattern for '+d:'Undo the failed trial',
+            body:guess?'The queue is empty, but the grid is unfinished. Save a copy and try '+pattern+' for '+d+'. This fixes one '+axis(b)+' per box, leaving the other direction open.':
+                'That trial led to a contradiction. Restore the state from step '+(s.parent+1)+' and rule out '+pattern+' for '+d+'. All other choices from that point survive.',
+            tip:guess?'Mark this as a guess. A pencil mark in the margin lets you undo everything that depends on it.':'Erase the moves made under that assumption. Cross out only the failed pattern, then check for singles again.'};
+    }
+    if (kind === 'done' || kind === 'unsat') {
+        const solved=kind==='done';
+        return {b:0,d:givens.find(Boolean)||1,phase:'Result',
+            title:solved ? (solutionCount===1?'One unique solution':'Multiple solutions') : 'No solution',
+            body:(solved?'All 81 cells are filled. Each digit now has one pattern in each band and stack. '+(solutionCount===1?'A separate search found no second grid.':'Counting to two confirmed another valid grid. This is the first solution.'):'No complete grid satisfies these clues. Check for copying mistakes or conflicting digits.')+(shortened?' A long search was shortened after 18,000 steps.':''),
+            tip:solved?'Check that each row, column and box contains 1 through 9 exactly once. A valid grid alone does not prove uniqueness.':'Check the original clues before trying more guesses. Follow the timeline back to the first contradiction.'};
+    }
+    const h=third(k), v=3+k%3;
+    if (kind==='fail') {
+        const empty=group.find(i=>!cell(raw,i));
+        const missing=digits(511 ^ group.reduce((a,i)=>a|cell(raw,i),0))[0];
+        return {b:h,d:missing||1,phase:'Contradiction',title:'This path is blocked',
+            body:empty!=null?'Cell <b>'+coord(empty)+'</b> has no candidate left. Every cell must hold a digit.':missing?'Box '+(k+1)+' has no place left for <b>'+missing+'</b>.':'More than one digit still occupies a cell even though all patterns are fixed.',
+            tip:s.depth?'Go back to the last untried alternative. A contradiction eliminates this path, not necessarily the whole puzzle.':'Check the givens in this box and the lines that cross it.'};
+    }
+    if (kind==='project') {
+        const added=placed(s,prev);
+        if (added.length) {
+            const i=added[0], d=single(cell(raw,i));
+            const passed = digits(cell(before,i)).filter(x=>possible(raw,i,h,x));
+            return {b:h,d,i,phase:'Intersect lines',title:'Only '+d+' fits '+coord(i),
+                body:(passed.length===1 ? 'The row patterns rule out every remaining digit except <b>'+d+'</b> in '+coord(i)+'. The column allows it too.' : 'The row patterns allow <b>'+passed.join(', ')+'</b> among the candidates in '+coord(i)+'. Checking the column patterns leaves just <b>'+d+'</b>.')+' This is a naked single.',
+                tip:'List the digits still possible in '+coord(i)+'. Cross out digits blocked in either direction. Write in the last one left.'};
+        }
+        // Choose a removed candidate and identify which direction blocked it.
+        const changes=group.filter(i=>cell(before,i)!==cell(raw,i));
+        let match;
+        for (const i of changes) for (const d of digits(cell(before,i)&~cell(raw,i))) {
+            const b=possible(raw,i,h,d) ? v : h;
+            const score=Number(givens.some((x,j)=>x===d && inBand(j,b) && line(j,b)===line(i,b)))+
+                2*Number(group.some(j=>!givens[j] && (cell(raw,j)&digitBit(d))));
+            if (!match || score>match.score) match={i,d,b,score};
+        }
+        const {i,d,b}=match;
+        const l=label(b,line(i,b));
+        const blocker=cells.find(j=>givens[j]===d && inBand(j,b) && line(j,b)===line(i,b));
+        const across=b===h?v:h;
+        const other=changes.find(j=>(cell(before,j)&digitBit(d)) && possible(raw,j,b,d) && !possible(raw,j,across,d));
+        const peer=other==null ? null : cells.find(j=>givens[j]===d && inBand(j,across) && line(j,across)===line(other,across));
+        const extra=peer==null ? '' : ' The '+d+' at <b>'+coord(peer)+'</b> also blocks <b>'+coord(other)+'</b>.';
+        return {b,d,i,phase:'Intersect lines',title:'Narrow down box '+(k+1),
+            body:(blocker!=null?'The '+d+' at <b>'+coord(blocker)+'</b> already uses '+axis(b)+' '+l+'.':'No surviving pattern puts '+d+' on '+axis(b)+' '+l+' in this box.')+' Cross <b>'+d+'</b> off at <b>'+coord(i)+'</b>.'+extra,
+            tip:'Try one digit at a time. Draw a dot only where a possible row and a possible column meet inside the box.'};
+    }
+    if (kind==='single') {
+        const forced=placed(s,prev);
+        const hidden=forced.find(i=>group.filter(j=>cell(before,j)&cell(raw,i)).length===1);
+        if (hidden!=null) {
+            const i=hidden,d=single(cell(raw,i));
+            return {b:h,d,i,phase:'Box singles',title:'A hidden '+d+' in '+coord(i),
+                body:'In box '+(k+1)+', <b>'+coord(i)+'</b> was the only cell that still allowed <b>'+d+'</b>. Erase the other marks in that cell ('+digits(cell(before,i)&~cell(raw,i)).join(', ')+').',
+                tip:'Scan the nine cells in just this box for '+d+'. If you see it in only one cell, write it there even if that cell has other marks.'};
+        }
+        for (const i of group) {
+            const d=single(cell(before,i));
+            if (!d) continue;
+            const affected=group.filter(j=>(cell(before,j)&~cell(raw,j))&digitBit(d));
+            if (affected.length) return {b:h,d,i,phase:'Box singles',title:'Clear the other '+d+'s',
+                body:'Cell <b>'+coord(i)+'</b> already holds '+d+'. In box '+(k+1)+', remove that digit from <b>'+affected.map(coord).join(', ')+'</b>.'+(forced.length?' This leaves a single candidate at '+coord(forced[0])+'.':''),
+                tip:'After writing a digit, erase its pencil marks from the rest of the box. Look for cells reduced to one digit.'};
+        }
+        const i=forced[0]??group.find(j=>cell(before,j)!==cell(raw,j));
+        return {b:h,d:digits(cell(raw,i))[0]||1,i,phase:'Box singles',title:'Update box '+(k+1),
+            body:'The solver applies all forced digits together. Check the marks at <b>'+coord(i)+'</b> after the update.',
+            tip:'Check for a digit with just one possible place, and for a cell with just one possible digit.'};
+    }
+    // A pattern is lost either because support vanished or because the
+    // three cells on a line are reserved by three confined digits.
+    let loss;
+    for (const b of [h,v]) for (const p of six) {
+        const l=perm[p][boxPos(group[0],b)];
+        const inside=group.filter(i=>line(i,b)===l);
+        const outside=group.filter(i=>line(i,b)!==l);
+        const union=arr=>arr.reduce((a,i)=>a|cell(raw,i),0);
+        const reserved=digits(union(inside)&~union(outside));
+        for (const d of digits(lane(before,b,p)&~lane(raw,b,p))) {
+            const full=Boolean(union(inside)&digitBit(d));
+            const score=Number(full)*10+Number(allowed(raw,b,d).length===1);
+            if (!loss || score>loss.score) loss={b,d,p,l,reserved,full,score};
+        }
+    }
+    const {b,d,p,l,reserved,full}=loss;
+    const where=axis(b)+' '+label(b,l);
+    if (full && reserved.length>3) return {b,d,phase:'Line capacity',title:'Too many digits for three cells',
+        body:'In box '+(k+1)+', <b>'+reserved.join(', ')+'</b> need the same three cells of '+where+'. They cannot all fit.',
+        tip:'This path cannot work. Look back at your assumptions.'};
+    const left=allowed(raw,b,d);
+    const result=left.length===1 ? ' Only <b>'+order(b,left[0])+'</b> remains.' : ' Revisit the affected boxes.';
+    return {b,d,phase:full?'Line capacity':'Update patterns',title:full?'Three cells reserved':'Rule out a pattern',
+        body:full?'In box '+(k+1)+', <b>'+reserved.join(', ')+'</b> can only use '+where+'. They fill its three cells, so '+d+' cannot go there.':'Box '+(k+1)+' has no place for <b>'+d+'</b> in '+where+'. Cross out <b>'+order(b,p)+'</b>, which needs that placement.'+result,
+        tip:full?'Circle these three cells. Reserve them for the confined digits and erase the rest of their marks.':'Cross out every order that puts '+d+' on '+where+' in this box. Check which lines are still possible in the neighboring boxes.'};
+}
+</script>
+<script>
+'use strict';
+const board = $('board');
+const buttons = cells.map(i => {
+    const el = document.createElement('button');
+    el.className='cell';
+    el.onclick=()=>selectCell(i);
+    board.append(el);
+    return el;
+});
+const boxFrame = document.createElement('div');
+boxFrame.id='boxFrame';
+board.append(boxFrame);
+document.querySelector('.x-axis').innerHTML=nine.map(i=>'<span>'+(i+1)+'</span>').join('');
+document.querySelector('.y-axis').innerHTML=nine.map(i=>'<span>'+alphabet[i]+'</span>').join('');
+
+function notes(mask,d=0,lost=0) {
+    return '<span class="notes">'+nine.map(i=>{
+        const bit=1<<i;
+        const cls=(lost&bit) ? 'gone' : d===i+1 && (mask&bit)?'hot':'';
+        return '<span class="'+cls+'">'+((mask|lost)&bit ? i+1 : '')+'</span>';
+    }).join('')+'</span>';
+}
+function drawBoard() {
+    const s=current(), raw=s.raw;
+    const {b,d}=pin || info;
+    const mask=digitBit(d);
+    const isStart=s.kind==='start', final=['done','unsat'].includes(s.kind);
+    const k=manual ? -1 : (pin ? boxOf(selected) : s.box??-1);
+    const manualDigit=manual ? entries[selected] : 0;
+    const show=!manual && (!final || pin || preview>=0);
+    const additions=manual?[]:placed(s,previous());
+    for (const i of cells) {
+        const el=buttons[i];
+        const here=boxOf(i)===k;
+        const value=manual ? entries[i] : puzzle[i] || single(cell(raw,i));
+        const active=show && inBand(i,b);
+        const old=cell(previous().raw,i);
+        const now=cell(raw,i);
+        const lost=!manual && here && ['project','single'].includes(s.kind) ? old & ~now : 0;
+        const classes=['cell'];
+        let content='', description='empty';
+        if (manual) {
+            if (i===selected) classes.push('active');
+            else if (col(i)===col(selected)||row(i)===row(selected)||boxOf(i)===boxOf(selected)) classes.push('related');
+            if (manualDigit && value===manualDigit) classes.push('matched');
+            if (value && conflicts(i,value)) classes.push('error');
+        } else {
+            if (active) classes.push('band');
+            if (here) classes.push('focus');
+            if (show && value===d) classes.push(active ? 'source':'matched');
+            if (pin && i===selected) classes.push('active');
+            if (!pin && additions.includes(i)) classes.push('updated');
+            if (active && preview>=0 && fits(i,b,preview))
+                classes.push(lane(raw,b,preview)&mask ? 'preview':'blocked');
+            if (!now) classes.push('error');
+        }
+        if (value) {
+            if (!puzzle[i]) classes.push('inferred');
+            content='<span class="num'+(additions.includes(i)?' pop':'')+'">'+value+'</span>';
+            description=String(value)+(puzzle[i]?', clue':'');
+        } else if (manual) {
+            const m=marks[i] || (candidates ? manualMask(i) : 0);
+            if (m) {
+                content=notes(m);
+                description='notes '+digits(m).join(', ');
+            }
+        } else if (!now) {
+            content='×';
+            description='no candidates';
+        } else if (candidates) {
+            content=notes(now,active||here ? d : 0,lost);
+            description='candidates '+digits(now).join(', ');
+        } else if (active) {
+            // Dot overlays preview the intersection even in pending boxes.
+            // The Candidates switch shows the actual (possibly older) words.
+            const yes=(now&mask) && possible(raw,i,b,d) && possible(raw,i,bandOf(i,b<3),d);
+            if (yes) {
+                if (preview<0 || fits(i,b,preview)) content='<i class="spot"></i>';
+                description='possible '+d;
+            } else if ((isStart && !puzzle[i]) || (lost&mask) || (s.kind==='feedback' && possible(previous().raw,i,b,d) && !possible(raw,i,b,d))) {
+                content='<i class="cut"></i>';
+                description=d+' ruled out';
+            }
+        }
+        el.className=classes.join(' ');
+        if (content!==el.innerHTML) el.innerHTML=content;
+        el.setAttribute('aria-label',coord(i)+', '+description);
+        el.tabIndex=i===(selected>=0?selected:0) ? 0:-1;
+    }
+    boxFrame.style.display=k>=0?'block':'none';
+    boxFrame.style.left=(k%3)*100/3+'%';
+    boxFrame.style.top=third(k)*100/3+'%';
+    const key=(cls,text)=>'<span><i class="key '+cls+'"></i>'+text+'</span>';
+    $('legend').innerHTML=manual ? key('dark','Given')+key('','Your digit')+key('cut','Conflict') :
+        final && !pin ? key('dark','Given')+key('','Solver digit') :
+        candidates ? key('given','Focus digit')+key('','Candidate '+d)+key('cut','Removed') :
+        key('given','Focus digit')+key('','Possible '+d)+key('cut','Ruled out');
+}
+
+function patternSVG(b,p,live,mini=false) {
+    const points=perm[p].map((l,j)=>b<3 ? [j,l] : [l,j]);
+    const size=mini ? 10 : 18, width=mini ? 10 : 32;
+    const xy=([x,y])=>[(x+.5)*width,(y+.5)*size];
+    const path=points.map(t=>xy(t).join(',')).join(' ');
+    const dots=nine.map(i=>{
+        const [x,y]=xy([i%3,third(i)]);
+        return '<circle cx="'+x+'" cy="'+y+'" r="'+(mini?1.7:2.5)+'"/>';
+    }).join('');
+    const filled=points.map(t=>{
+        const [x,y]=xy(t);
+        return '<circle cx="'+x+'" cy="'+y+'" r="'+(mini?3.5:5.2)+'"/>';
+    }).join('');
+    return '<svg viewBox="0 0 '+(3*width)+' '+(3*size)+'" fill="currentColor" aria-hidden="true">'+
+        '<g opacity="'+(live ? .2 : .29)+'">'+dots+'</g>'+
+        '<polyline points="'+path+'" stroke="currentColor" stroke-width="'+(mini?2:2.7)+'" fill="none" stroke-linejoin="round" '+(!live?'stroke-dasharray="4 4"':'')+'/>'+filled+'</svg>';
+}
+function drawStory() {
+    const {b,d,phase,title,body,tip}=info;
+    const s=current(), old=s.kind==='retry' ? steps[s.parent] : previous();
+    const available=allowed(s.raw,b,d);
+    const spot=s.box!=null?'Box '+(s.box+1):bandName(b);
+    $('story').innerHTML='<div class="phase row between"><span class="badge">'+phase+'</span><small>'+spot+(s.depth?' · Depth '+s.depth:'')+'</small></div><h2>'+title+'</h2><p>'+body+'</p>';
+    $('patternTitle').textContent=(b<3?'Row':'Column')+' patterns for '+d;
+    $('patternCount').textContent=available.length+' of 6 possible';
+    $('patterns').innerHTML=six.map(p=>{
+        const yes=available.includes(p);
+        const removed=!yes && Boolean(lane(old.raw,b,p)&digitBit(d)) && !['done','unsat'].includes(s.kind);
+        return '<button class="pattern '+(yes?'yes':removed?'just':'')+'" aria-pressed="false" aria-label="'+order(b,p)+(yes?', possible':removed?', just removed':', ruled out')+'">'+
+            patternSVG(b,p,yes)+'<label>'+order(b,p)+icon(yes?'check':'x')+'</label></button>';
+    }).join('');
+    all('#patterns .pattern').forEach((el,p)=>el.onclick=()=>{
+        pause();
+        preview=preview===p ? -1:p;
+        all('#patterns .pattern').forEach((btn,j)=>{
+            btn.classList.toggle('chosen',j===preview);
+            btn.setAttribute('aria-pressed',String(j===preview));
+        });
+        drawBoard();
+        caption();
+    });
+    $('tip').textContent=candidates && s.kind==='start' ? 'The blank cells begin with all nine marks. Step forward to see the solver cross digits out, one box at a time.' : tip;
+    caption();
+}
+function caption() {
+    const {b,d}=info;
+    const how=b<3?'left to right':'top to bottom';
+    let text='Read '+how+', one '+axis(b)+' per box. Tap a pattern to preview it.';
+    if (preview>=0) {
+        const yes=lane(current().raw,b,preview)&digitBit(d);
+        text=(yes?'Possible':'Ruled out')+' · '+three.map(j=>'Box '+(b<3?b*3+j+1:b-2+j*3)+' uses '+label(b,perm[preview][j])).join(', ')+'.';
+    }
+    $('diagramCaption').textContent=text;
+}
+
+function selectCell(i) {
+    pause();
+    selected=i;
+    if (manual) { drawBoard(); return; }
+    const raw=current().raw;
+    const b=bandOf(i,(pin||info).b>=3);
+    const d=single(cell(raw,i)) || (pin||info).d;
+    pin={b,d};
+    setTab('buffers');
+}
+function pinBand(b,d) {
+    pause();
+    if (selected<0 || !inBand(selected,b)) selected=b<3?b*27:(b-3)*3;
+    pin={b,d};
+    drawBuffers();
+    drawBoard();
+}
+function drawBuffers() {
+    const {b,d}=pin||info;
+    const s=current(), raw=s.raw;
+    const i=pin?selected:info.i??(s.box!=null ? boxes[s.box][0] : cells.find(j=>inBand(j,b)&&single(cell(raw,j))===d)??cells.find(j=>inBand(j,b)));
+    const k=boxOf(i);
+    $('bands').innerHTML=six.map(j=>{
+        const r=(j%3)*8;
+        const rect=j<3?'x="0" y="'+r+'" width="24" height="8"':'x="'+r+'" y="0" width="8" height="24"';
+        return '<button aria-pressed="'+(b===j)+'" class="'+(b===j?'active':'')+'"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect '+rect+'/><path d="M0 0H24V24H0ZM8 0V24M16 0V24M0 8H24M0 16H24" stroke="currentColor" opacity=".5" fill="none" stroke-width="1.5"/></svg>'+bandName(j)+'</button>';
+    }).join('');
+    all('#bands button').forEach((btn,j)=>btn.onclick=()=>pinBand(j,d));
+    const prior=(s.kind==='retry'?steps[s.parent]:previous()).raw;
+    let html='<span></span>'+nine.map(j=>'<b>'+(j+1)+'</b>').join('');
+    for (const p of six) {
+        html+='<span title="'+order(b,p)+'">'+patternSVG(b,p,true,true)+'</span>';
+        for (const j of nine) {
+            const on=Boolean(lane(raw,b,p)&(1<<j));
+            const lost=!on && Boolean(lane(prior,b,p)&(1<<j));
+            html+='<button class="slot '+(on?'on ':lost?'lost ':'')+(d===j+1?'here':'')+'" aria-label="Digit '+(j+1)+', '+order(b,p)+(on?', possible':', eliminated')+'">'+(on?j+1:lost?'×':'·')+'</button>';
+        }
+    }
+    $('matrix').innerHTML=html;
+    all('#matrix button').forEach((el,n)=>el.onclick=()=>pinBand(b,n%9+1));
+    const n=allowed(raw,b,d).length;
+    $('bandDetail').innerHTML='<b>'+bandName(b)+'</b> · Digit <b>'+d+'</b> has '+n+' surviving pattern'+(n===1?'':'s')+'. Each row is a pattern. Select a digit to track it on the grid.';
+    $('boxMap').innerHTML=boxes[k].map(j=>{
+        const mask=cell(raw,j);
+        return '<button class="'+(j===i?'active':'')+'" aria-label="Inspect '+coord(j)+'">'+(single(mask)||notes(mask,d))+'</button>';
+    }).join('');
+    all('#boxMap button').forEach((el,n)=>el.onclick=()=>selectCell(boxes[k][n]));
+    const mask=cell(raw,i), lost=cell(prior,i)&~mask;
+    const strip=nine.map(j=>{
+        const bit=1<<j;
+        const cls=(mask&bit)?'on':(lost&bit)?'off':'';
+        return '<i class="'+cls+'">'+(j+1)+'</i>';
+    }).join('');
+    const local=['project','single','fail'].includes(s.kind) && s.box===k;
+    $('cellDetail').innerHTML='<b>Box '+(k+1)+' · '+coord(i)+'</b><div class="bits" aria-label="Candidates '+digits(mask).join(', ')+'">'+strip+'</div><p>'+
+        (local?'Local candidates before the write to this box.':'Green bits are candidates. Select a cell to inspect it.')+'</p>';
+    $('queue').innerHTML=nine.map(j=>'<i class="'+(s.pending&(1<<j)?'queued ':'')+(s.box===j?'current':'')+'">'+(j+1)+'</i>').join('');
+    const trials=steps.slice(0,index+1).filter(t=>t.kind==='guess').length;
+    $('depth').textContent='Depth '+s.depth+' · '+plural(trials,'trial');
+    $('follow').disabled=!pin;
+}
+const names={start:'Read the clues',project:'Intersect lines',single:'Box singles',feedback:'Update patterns',
+             guess:'Try a pattern',retry:'Backtrack',fail:'Contradiction',done:'Grid solved',unsat:'No solution'};
+const plural=(n,name)=>n+' '+name+(n===1?'':name.endsWith('s')?'es':'s');
+let logPage=-1;
+function drawLog(rebuild=false) {
+    const filter=$('filter').value;
+    const matches=steps.map((s,i)=>i).filter(i=>{
+        const s=steps[i];
+        return filter==='all' || (filter==='placed' && placed(s,steps[i-1]).length) ||
+            (filter==='feedback' && s.kind==='feedback') || (filter==='search' && ['guess','fail','retry'].includes(s.kind));
+    });
+    const center=matches.findIndex(i=>i>=index);
+    const page=Math.floor((center<0?Math.max(0,matches.length-1):center)/300);
+    const log=$('log');
+    if (rebuild || logPage!==page) {
+        logPage=page;
+        const jump=i=>'<button data-jump="'+i+'" class="jump">More steps…</button>';
+        let html=page?jump(matches[page*300-1]):'';
+        for (const i of matches.slice(page*300,(page+1)*300)) {
+            const s=steps[i], added=placed(s,steps[i-1]);
+            let extra=s.box==null?'':' · Box '+(s.box+1);
+            if (added.length) extra+=' · '+added.map(j=>coord(j)+' = '+single(cell(s.raw,j))).join(', ');
+            if (s.digit) extra+=' · '+s.digit+' in '+order(s.band,s.lane);
+            html+='<button id="s'+i+'" data-jump="'+i+'"><small>'+(i+1)+'</small><i class="dot '+s.kind+'"></i>'+names[s.kind]+extra+'</button>';
+        }
+        if (matches.length>(page+1)*300) html+=jump(matches[(page+1)*300]);
+        log.innerHTML=html||'<p class="help">No matching steps for this puzzle.</p>';
+        $('summary').textContent=plural(steps.filter(s=>s.kind==='guess').length,'guess')+' · '+plural(steps.filter(s=>s.kind==='retry').length,'backtrack')+' · '+plural(matches.length,'step')+' shown'+(clipped?' · trace shortened':'');
+    }
+    log.querySelector('.active')?.classList.remove('active');
+    const active=$('s'+index);
+    if (active) {
+        active.classList.add('active');
+        const delta=active.getBoundingClientRect().top-log.getBoundingClientRect().top;
+        if (delta<0 || delta>log.clientHeight-active.offsetHeight)
+            log.scrollTop+=delta-log.clientHeight/3;
+    }
+}
+function draw() {
+    if (!steps) return;
+    info=explain(current(),previous(),puzzle,count,clipped);
+    drawBoard();
+    if (manual) return;
+    $('position').max=steps.length-1;
+    $('position').value=index;
+    $('position').style.setProperty('--pct',(100*index/(steps.length-1))+'%');
+    $('counter').textContent='Step '+(index+1)+' of '+steps.length;
+    $('prev').disabled=index===0;
+    $('next').disabled=$('end').disabled=index===steps.length-1;
+    if (tab==='walk') drawStory();
+    else if (tab==='buffers') drawBuffers();
+    else drawLog();
+}
+function pause() {
+    clearInterval(timer);
+    timer=null;
+    $('play').innerHTML=icon('play')+'Play';
+}
+function go(i,playing=false) {
+    if (!steps) return;
+    index=Math.max(0,Math.min(i,steps.length-1));
+    if (!playing || index===steps.length-1) pause();
+    preview=-1;
+    draw();
+}
+function togglePlay() {
+    if (timer) { pause(); return; }
+    if (!steps) return;
+    if (index===steps.length-1) go(0);
+    $('play').innerHTML=icon('pause')+'Pause';
+    timer=setInterval(()=>go(index+1,true),2300/Number($('speed').value));
+}
+function setTab(name) {
+    tab=name;
+    preview=-1;
+    if (name!=='buffers') { pin=null; selected=-1; }
+    all('[data-tab]').forEach(btn=>{
+        const on=btn.dataset.tab===name;
+        press(btn,on);
+        $(btn.dataset.tab).hidden=!on || manual;
+    });
+    logPage=-1;
+    draw();
+}
+all('[data-tab]').forEach(btn=>btn.onclick=()=>setTab(btn.dataset.tab));
+$('play').onclick=togglePlay;
+$('prev').onclick=()=>go(index-1);
+$('next').onclick=()=>go(index+1);
+$('end').onclick=()=>{ if (steps) { setTab('walk');go(steps.length-1); } };
+$('reset').onclick=()=>{pin=null;selected=-1;go(0)};
+$('position').oninput=e=>go(Number(e.target.value));
+$('speed').onchange=()=>{ if (timer) { pause();togglePlay(); } };
+$('marks').onclick=()=>{
+    candidates=!candidates;
+    $('marks').setAttribute('aria-pressed',String(candidates));
+    draw();
+};
+$('follow').onclick=()=>{pin=null;selected=-1;draw()};
+$('log').onclick=e=>{
+    const btn=e.target.closest('button');
+    if (btn) go(Number(btn.dataset.jump));
+};
+$('filter').onchange=()=>drawLog(true);
+
+function setMode(hand) {
+    if (!steps) return;
+    pause();
+    manual=hand;
+    pin=null;
+    selected=manual?Math.max(0,entries.indexOf(0)):-1;
+    document.body.classList.toggle('manual',hand);
+    $('hand').hidden=!hand;
+    $('tabs').hidden=$('transport').hidden=hand;
+    press($('manual'),hand);
+    press($('watch'),!hand);
+    $('shortcuts').innerHTML=hand?'<kbd>1–9</kbd> Enter digit　<kbd>N</kbd> Notes　<kbd>⌫</kbd> Erase':'<kbd>Space</kbd> Play / pause　<kbd>←</kbd><kbd>→</kbd> Step';
+    setTab(tab);
+    if (hand) handStatus();
+}
+$('watch').onclick=()=>setMode(false);
+$('manual').onclick=()=>setMode(true);
+
+const peers=cells.map(i=>cells.filter(j=>i!==j && (row(i)===row(j)||col(i)===col(j)||boxOf(i)===boxOf(j))));
+const conflicts=(i,d)=>peers[i].some(j=>entries[j]===d);
+const manualMask=i=>peers[i].reduce((mask,j)=>entries[j]?mask&~digitBit(entries[j]):mask,511);
+function handStatus(text='') {
+    const empty=entries.filter(d=>!d).length;
+    const clash=cells.some(i=>entries[i] && conflicts(i,entries[i]));
+    $('undo').disabled=!undo.length;
+    $('feedback').textContent=text || (clash?'Repeated digits are marked in red.':empty?plural(empty,'cell')+' left.':'Solved! Every row, column and box is complete.');
+}
+function enter(d) {
+    const i=selected;
+    if (!manual || i<0 || puzzle[i]) { handStatus('Choose a blank cell. Original clues are fixed.');return; }
+    undo.push([entries.slice(),marks.slice(),i]);
+    if (pencil && d) {
+        entries[i]=0;
+        marks[i]^=digitBit(d);
+    } else {
+        entries[i]=d;
+        marks[i]=0;
+        if (d) peers[i].forEach(j=>marks[j]&=~digitBit(d));
+    }
+    handStatus();
+    drawBoard();
+}
+$('keys').innerHTML=nine.map(i=>'<button>'+(i+1)+'</button>').join('');
+all('#keys button').forEach((btn,i)=>btn.onclick=()=>enter(i+1));
+$('pencil').onclick=()=>{pencil=!pencil;press($('pencil'),pencil)};
+$('erase').onclick=()=>enter(0);
+$('undo').onclick=()=>{
+    if (!undo.length) return;
+    [entries,marks,selected]=undo.pop();
+    handStatus();
+    drawBoard();
+};
+async function assist(hint) {
+    const snapshot=entries.join('');
+    const result=await request({puzzle:entries,check:!hint},'Checking your entries…');
+    if (!result || !manual || entries.join('')!==snapshot) return;
+    if (!result.count) { handStatus('These entries have no solution. Check the last few digits or undo a move.');return; }
+    if (!entries.includes(0)) {handStatus();return;}
+    if (!hint) { handStatus('All your entries fit at least one complete solution.');return; }
+    const trace=result.steps;
+    for (let t=1;t<trace.length;t++) {
+        const s=trace[t];
+        if (s.kind==='guess') break;
+        const newlyPlaced=placed(s,trace[t-1]);
+        if (!newlyPlaced.length) continue;
+        const lesson=explain(s,trace[t-1],entries,result.count);
+        const target=newlyPlaced.includes(lesson.i) ? lesson.i : newlyPlaced[0];
+        selected=target;
+        const value=single(cell(s.raw,target));
+        drawBoard();
+        $('feedback').innerHTML='<b>'+lesson.title+'</b><p>'+lesson.body+'</p><button class="btn">Place '+value+' at '+coord(target)+'</button>';
+        $('feedback').querySelector('button').onclick=()=>{
+            selected=target;
+            pencil=false;
+            press($('pencil'),false);
+            enter(value);
+        };
+        return;
+    }
+    handStatus('No placement follows from the solver’s current deductions alone. Watch the timeline to explore its trial patterns.');
+}
+$('check').onclick=()=>assist(false);
+$('hint').onclick=()=>assist(true);
+// Practice just the clue-to-pattern step. Matching every written digit
+// against the diagram is the pencil-and-paper equivalent of the two lifts.
+const exercise = () => ({b:Number($('practiceBand').value),d:Number($('practiceDigit').value)});
+let crossed=0;
+$('practiceBand').innerHTML=six.map(b=>'<option value="'+b+'">'+bandName(b)+'</option>').join('');
+$('practiceDigit').innerHTML=nine.map(i=>'<option value="'+(i+1)+'">Digit '+(i+1)+'</option>').join('');
+function showExercise(reset=true) {
+    if (reset) crossed=0;
+    const {b,d}=exercise();
+    const vertical=b>=3;
+    const loc=axis(b);
+    $('question').textContent=(vertical?'Columns '+three.map(l=>label(b,l)).join(', ')+' run across the page, top to bottom. ':'')+
+        'Read the boxes from left to right. Cross out each order that puts '+d+' in the wrong '+loc+
+        '. Use only the written '+d+'s for this first pass.';
+    $('practiceGrid').innerHTML=range(27).map(j=>{
+        const i=vertical?9*col(j)+(b-3)*3+row(j):b*27+j;
+        const keep=six.some(p=>!(crossed&(1<<p)) && fits(i,b,p));
+        const value=entries[i];
+        const cls=value===d?'token':keep?'lit':'removed';
+        return '<span class="'+cls+'" title="'+coord(i)+'">'+(value || (keep?'':'×'))+'</span>';
+    }).join('');
+    $('answers').innerHTML=six.map(p=>{
+        const yes=!(crossed&(1<<p));
+        // Transpose vertical diagrams to match the rotated strip.
+        return '<button aria-label="Cross out '+order(b,p)+'" aria-pressed="'+(!yes)+'" class="pattern '+(yes?'yes':'')+'">'+
+            patternSVG(0,p,yes)+'<label>'+order(b,p)+icon(yes?'check':'x')+'</label></button>';
+    }).join('');
+    all('#answers button').forEach((el,p)=>el.onclick=()=>{
+        crossed^=1<<p;
+        showExercise(false);
+        $('answers').children[p].focus({preventScroll:true});
+    });
+    $('exerciseResult').textContent='The shaded lines appear in your remaining patterns. Tap any crossed-out pattern again to restore it.';
+}
+$('practiceButton').onclick=()=>{
+    const i=selected>=0 && entries[selected]?selected:entries.findIndex(Boolean);
+    $('practiceBand').value=i<0?0:bandOf(i,false);
+    $('practiceDigit').value=entries[i]||1;
+    showExercise();
+    $('practice').showModal();
+};
+$('practiceBand').onchange=$('practiceDigit').onchange=$('again').onclick=()=>showExercise();
+$('checkPatterns').onclick=()=>{
+    const {b,d}=exercise();
+    const locations=cells.filter(i=>entries[i]===d && inBand(i,b));
+    let remaining=0;
+    for (const p of six) {
+        const conflict=locations.find(i=>!fits(i,b,p));
+        if (conflict==null) remaining++;
+        const removed=Boolean(crossed&(1<<p));
+        if (removed && conflict==null) {
+            $('exerciseResult').textContent='Restore '+order(b,p)+'. None of the written '+d+'s rules it out at this stage.';
+            return;
+        }
+        if (!removed && conflict!=null) {
+            const l=perm[p][boxPos(conflict,b)];
+            $('exerciseResult').textContent='Check '+order(b,p)+'. It needs '+axis(b)+' '+label(b,l)+' in box '+(boxOf(conflict)+1)+', but the '+d+' is at '+coord(conflict)+'.';
+            return;
+        }
+    }
+    $('exerciseResult').textContent='Correct! '+(remaining===0?'No pattern fits these entries. Check the written digits.':
+        remaining===1?'Only one order fits. Now check the other direction to narrow down the exact cells.':
+        remaining+' orders remain. Next, check the crossing lines.');
+};
+let activeRequest=null;
+const workerUrl=URL.createObjectURL(new Blob([$('solver').textContent],{type:'text/javascript'}));
+function request(job,message) {
+    // Replace a pending job if a second request comes in before the
+    // delayed cancel dialog appears. Never apply an older puzzle or hint.
+    if (activeRequest) activeRequest(null);
+    return new Promise(resolve=>{
+        const worker=new Worker(workerUrl);
+        const busy=$('busy');
+        const delay=setTimeout(()=>{
+            $('status').textContent=message;
+            busy.showModal();
+        },160);
+        function finish(result) {
+            if (activeRequest!==finish) return;
+            activeRequest=null;
+            clearTimeout(delay);
+            worker.terminate();
+            busy.oncancel=null;
+            busy.querySelector('button').onclick=()=>busy.close();
+            busy.close();
+            if (result?.error) {
+                $('status').textContent=result.error;
+                busy.showModal();
+                result=null;
+            }
+            resolve(result);
+        }
+        activeRequest=finish;
+        busy.oncancel=()=>finish(null);
+        busy.querySelector('button').onclick=()=>finish(null);
+        worker.onmessage=({data})=>finish(data);
+        worker.onerror=()=>finish({error:'The solver could not start. Open the file in a browser with WebAssembly and Web Workers enabled.'});
+        worker.postMessage(job);
+    });
+}
+async function loadPuzzle(job,title) {
+    pause();
+    $('newDialog').close();
+    const result=await request(job,job.target?'Generating a unique puzzle…':'Solving and checking uniqueness…');
+    if (!result) return;
+    ({steps,puzzle,clipped,count}=result);
+    entries=puzzle.slice();
+    marks=cells.map(()=>0);
+    undo=[];
+    pencil=false;
+    press($('pencil'),false);
+    index=0;
+    tab='walk';
+    $('filter').value='all';
+    $('name').textContent=title;
+    $('clues').textContent=plural(puzzle.filter(Boolean).length,'clue');
+    setMode(manual);
+}
+function choice(title,desc,action,n) {
+    const btn=document.createElement('button');
+    btn.className='choice';
+    btn.innerHTML=patternSVG(0,n,true,true)+'<span><strong>'+title+'</strong><small>'+desc+'</small></span>'+icon('arrow');
+    btn.onclick=action;
+    return btn;
+}
+[40,32,26].forEach((target,i)=>{
+    const label=['More clues','Balanced','Fewer clues'][i];
+    $('levels').append(choice(label,target+' clues · '+(81-target)+' empty cells',()=>loadPuzzle({target},'Generated'),i));
+});
+presets.forEach(([title,desc,text],i)=>{
+    $('examples').append(choice(title,desc,()=>loadPuzzle({puzzle:Array.from(text,Number)},title),3+i));
+});
+function source(name) {
+    all('[data-source]').forEach(btn=>{
+        press(btn,btn.dataset.source===name);
+        $(btn.dataset.source).hidden=btn.dataset.source!==name;
+    });
+}
+all('[data-source]').forEach(btn=>btn.onclick=()=>source(btn.dataset.source));
+all('[data-close]').forEach(btn=>btn.onclick=()=>btn.closest('dialog').close());
+const editor=cells.map(i=>{
+    const input=document.createElement('input');
+    input.type='text';
+    input.inputMode='numeric';
+    input.className='cell';
+    input.setAttribute('aria-label',coord(i));
+    input.maxLength=1;
+    input.onfocus=()=>input.select();
+    input.oninput=()=>{
+        const typed=input.value;
+        input.value=typed.replace(/[^1-9]/g,'');
+        if (/^[0-9.]$/.test(typed)) editor[i+1]?.focus();
+        syncEditor();
+    };
+    input.onkeydown=e=>{
+        const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-9,ArrowDown:9,Backspace:input.value?0:-1}[e.key];
+        if (delta) {e.preventDefault();editor[i+delta]?.focus();}
+    };
+    input.onpaste=e=>{
+        const value=e.clipboardData.getData('text');
+        if (value.length<=1) return;
+        e.preventDefault();
+        $('entry').value=value;
+        parseEntry();
+    };
+    $('editor').append(input);
+    return input;
+});
+function syncEditor() {
+    $('entry').value=editor.map(el=>el.value||'.').join('');
+    $('inputError').textContent='';
+}
+function parseEntry() {
+    const text=$('entry').value.replace(/\s/g,'');
+    if (text && !/^[0-9.]{81}$/.test(text)) {
+        $('inputError').textContent='Enter exactly 81 digits or dots. You have '+text.length+' characters.';
+        return false;
+    }
+    editor.forEach((el,i)=>el.value=Number(text[i])||'');
+    $('inputError').textContent='';
+    return true;
+}
+$('entry').oninput=parseEntry;
+$('clear').onclick=()=>{$('entry').value='';parseEntry();editor[0].focus()};
+$('load').onclick=()=>{
+    if (parseEntry()) loadPuzzle({puzzle:editor.map(el=>Number(el.value))},'Custom puzzle');
+};
+$('new').onclick=()=>{
+    pause();
+    source('generate');
+    if (activeRequest) activeRequest(null);
+    $('newDialog').showModal();
+};
+function guide(implementation) {
+    pause();
+    $('guide').showModal();
+    $('guide').scrollTop=implementation?$('implementation').offsetTop-20:0;
+}
+$('help').onclick=()=>guide(false);
+$('about').onclick=()=>guide(true);
+document.addEventListener('keydown',e=>{
+    if (!steps || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]') ||
+        e.target.matches('select,textarea,input')) return;
+    if (e.key.startsWith('Arrow') && (manual || e.target.closest('#board'))) {
+        const i=Math.max(0,selected);
+        const j=i+({ArrowLeft:-1,ArrowRight:1,ArrowUp:-9,ArrowDown:9}[e.key]||0);
+        if (buttons[j]) {selectCell(j);buttons[j].focus();}
+    } else if (manual) {
+        if (/^[1-9]$/.test(e.key)) enter(+e.key);
+        else if (['Backspace','Delete','0'].includes(e.key)) enter(0);
+        else if (e.key.toLowerCase()==='n') $('pencil').click();
+        else return;
+    } else if (e.key===' ' && (!e.target.closest('button') || e.target.id==='play')) togglePlay();
+    else if (e.key==='ArrowRight') go(index+1);
+    else if (e.key==='ArrowLeft') go(index-1);
+    else return;
+    e.preventDefault();
+});
+$('print').onclick=()=>window.print();
+window.addEventListener('beforeprint',()=>{
+    pause();
+    const sheet=$('worksheet');
+    sheet.innerHTML='<div class="row between"><h1>Sudoku Lab</h1><b>'+$('clues').textContent+'</b></div>';
+    const wrap=document.querySelector('.board-wrap').cloneNode(true);
+    wrap.querySelector('.board').removeAttribute('id');
+    wrap.querySelector('#boxFrame').remove();
+    wrap.querySelector('.board').innerHTML=puzzle.map(d=>'<span class="cell">'+(d||'')+'</span>').join('');
+    sheet.append(wrap);
+    const patterns=six.map(p=>'<div>'+patternSVG(0,p,true)+order(0,p)+'</div>').join('');
+    sheet.insertAdjacentHTML('beforeend','<h3>Try one digit across the top three boxes</h3>'+
+        '<p>Choose a digit ______. Each box needs it in a different row. Cross out the orders below that disagree with the clues. Then check which columns still allow the digit.</p>'+
+        '<div class="strip">'+patterns+'</div><p>Each dot picks a row in one box. Read left to right. Turn the page sideways to try columns.</p>');
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+loadPuzzle({puzzle:Array.from(presets[0][2],Number)},presets[0][0]);
+</script>
+</body>
+</html>

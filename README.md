@@ -75,6 +75,12 @@ unseen puzzles and other CPUs would test how broadly it holds.
 
 ## How it works
 
+[Open Sudoku Lab](index.html) by downloading the file and opening it
+in a browser. It runs offline. Play the C solver in slow motion, click
+a cell to inspect its candidates, or try crossing out the six patterns
+by hand. You can also generate a unique puzzle, enter your own or
+print a worksheet. [Browser build and tests](web/README.md)
+
 Consider the three boxes across the top of a grid. Each needs a 7,
 and the three 7s must occupy different rows. There are only six ways
 to assign those rows. Put a 7 anywhere in the top left box and just

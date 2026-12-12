@@ -1,6 +1,12 @@
 #include "sudoku.h"
 #include "events.h"
 
+// Optional observation points for the browser build. Native builds
+// discard the calls and their arguments before compilation.
+#ifndef SUDOKU_TRACE
+#define SUDOKU_TRACE(...) ((void)0)
+#endif
+
 // Each band (three rows, or three columns) contains three boxes. For
 // each digit, box i must map to a distinct local line. Its six possible
 // permutations are j+i and j-i mod 3, with j=0,1,2. Store one 9-bit
@@ -77,6 +83,7 @@ static inline Triple capacity(Triple x) {
 // @step Box projection
 static __attribute__((always_inline)) inline int visit(State *s, unsigned k, unsigned *pending) {
     COUNT(VISITS);
+    SUDOKU_TRACE(VISIT, s, k, 0, 0, 0);
     unsigned i = k/3, j = k%3;
     Band h = s->band[i], v = s->band[3+j];
     Triple rows = project(h,j), cols = project(v,i);
@@ -94,6 +101,7 @@ static __attribute__((always_inline)) inline int visit(State *s, unsigned k, uns
         return 1;
     }
     // @step Local singles
+    SUDOKU_TRACE(PROJECT, s, k, a, b, c);
     Triple u;
     // One pass is enough for soundness. A later change in either
     // projection can trigger another. Keep closure for the ablation.
@@ -122,7 +130,9 @@ static __attribute__((always_inline)) inline int visit(State *s, unsigned k, uns
         break;
 #endif
     } while (1);
+    SUDOKU_TRACE(SINGLES, s, k, a, b, c);
     if ((present(a) & present(b) & present(c)) != (ONE << 9) || fold(u) != ALL) {
+        SUDOKU_TRACE(FAILED, s, k, a, b, c);
         COUNT(CONTRADICTIONS);
         return 0;
     }
@@ -138,6 +148,7 @@ static __attribute__((always_inline)) inline int visit(State *s, unsigned k, uns
     s->band[i] = h & lift(rh,j);
     s->band[3+j] = v & lift(cv,i);
     *pending = (rh != rows ? 7u << (3*i) : 0) | (cv != cols ? 73u << j : 0);
+    SUDOKU_TRACE(FEEDBACK, s, k, *pending, 0, 0);
     return 1;
 }
 
@@ -292,6 +303,7 @@ static inline Band prefer(const State *s, unsigned best, Band opts, Band bit) {
 // @step Queue and recursion
 static int search(State *s, unsigned pending, int limit, uint8_t *out) {
     COUNT(NODES);
+    SUDOKU_TRACE(NODE, s, pending, 0, 0, 0);
 
     while (pending) {
         COUNT(SWEEPS);
@@ -312,12 +324,16 @@ static int search(State *s, unsigned pending, int limit, uint8_t *out) {
         for (unsigned k=0; k<9; k++) {
             for (unsigned i=0; i<3; i++) {
                 Triple x = s->box[k].row[i];
-                if (singles(x) != x) return 0;
+                if (singles(x) != x) {
+                    SUDOKU_TRACE(FAILED, s, k, s->box[k].row[0], s->box[k].row[1], s->box[k].row[2]);
+                    return 0;
+                }
                 if (out) for (unsigned j=0; j<3; j++)
                     out[k/3*27+k%3*3+i*9+j] = 1 + __builtin_ctz((x >> (j*10)) & ALL);
             }
         }
 #endif
+        SUDOKU_TRACE(SOLVED, s, 0, 0, 0, 0);
         COUNT(SOLUTIONS);
         return 1;
     }
@@ -340,10 +356,12 @@ static int search(State *s, unsigned pending, int limit, uint8_t *out) {
     // Split on one permutation versus all remaining permutations.
     State copy = *s;
     copy.band[best] ^= opts ^ bit;
+    SUDOKU_TRACE(SPLIT, s, best, __builtin_ctzll(bit), 0, 0);
     // @step Queue and recursion
     int n = search(&copy, dirty, limit, out);
     if (n == limit) return n;
     COUNT(SECOND_CHILDREN);
+    SUDOKU_TRACE(RETRY, s, best, __builtin_ctzll(bit), 0, 0);
     s->band[best] ^= bit;
     return n + search(s, dirty, limit-n, out ? out+81*n : 0);
 }
