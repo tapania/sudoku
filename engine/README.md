@@ -43,11 +43,15 @@ contain 81 digits or dots per record and one newline.
 | RKCR7 | [autoresearch-sudoku](https://github.com/Rkcr7/autoresearch-sudoku/tree/6572d08a00a1fb6938b0cc493d22772f8f903fed) | Native Rust, first solution only |
 | Tdoku | [Tdoku and data](https://github.com/t-dillon/tdoku/tree/af426180dc53aef89b82868e7b3fdfcf42165654) | C++17 DPLL Triad SIMD, SSE4.2 via [sse2neon](https://github.com/DLTcollab/sse2neon/tree/2272251cc3ad9cba8b8c47c4065811cfb396b802) |
 
-The published run used [solver revision 6715506](https://github.com/tapania/sudoku/commit/6715506)
-and [benchmark revision d640e39](https://github.com/tapania/sudoku/commit/d640e39).
-Set order was p4, p5, p1, p0, p2, p3, p6, p7, p8. A separate control
-build participated in the rotation for regression checks. The published
-CSV contains only the current solver and external engines.
+The [full comparison](m3.csv) combines two sessions on the same laptop.
+[Packed C at 975e12e](https://github.com/tapania/sudoku/commit/975e12e)
+ran alongside its baseline in the [paired run](paired.csv) below.
+The external rows come from the [pinned comparison](https://github.com/tapania/sudoku/blob/76b184d/engine/m3.csv)
+with that same baseline and [benchmark revision d640e39](https://github.com/tapania/sudoku/commit/d640e39).
+External set order was p4, p5, p1, p0, p2, p3, p6, p7, p8. Clock speed
+and other system activity can differ between sessions. For a direct
+comparison on the harder sets, see the [five-round run](m3-hard.csv)
+with all engines together (`--native --rounds 5 --sets 5 6`).
 
 The machine ran macOS 26.5.2 on a 16 GB M3 MacBook Air. Apple Clang
 21 used `-O3 -march=native -flto`, plus `-DNDEBUG` for C++. Rust 1.93 used
@@ -56,6 +60,30 @@ optimization level 3, `target-cpu=native`, fat LTO, one codegen unit and
 the [Rust adapters](native.rs). The `--native` option enables these competitors
 and link-time optimization. Without it, the two-engine check only needs
 Python and the C and C++ compilers.
+
+### Compare two solver revisions
+
+The [paired measurements](paired.csv) use the same flags and runner for
+both C builds. The baseline at `76b184d` has the same solver source as
+Packed C in the external run. The driver alternates which build runs first
+by block, task and round. It checks every result against the other build.
+
+```sh
+BASELINE=76b184d sh engine/previous.sh
+python3 engine/tdoku.py --paired --baseline engine/build/previous/sudoku.c \
+    --rounds 3 --sets 3 6 5 4 1 0 2 7 8 > engine/build/paired.csv
+python3 engine/tdoku_report.py < engine/build/paired.csv
+```
+
+The paired run measured 11.0% higher throughput for first solutions
+and 3.2% higher throughput for counting. The primary gains came from
+finding the first solution sooner. On p4, p5 and p6 this reduced time
+by 10.5%, 11.5% and 16.5% respectively. Counting still has to rule out
+every other solution on these unique puzzles. Its time fell by 3.3%,
+1.4% and 1.2%. On p0, p1 and p8 both tasks slowed by 0.3–1.4%.
+The three short p3 passes gave a 4.9% first-solution slowdown, while
+the nine-round in-memory check gave a 5.4% reduction. The direction
+of the p3 change is uncertain.
 
 ### What the clock covers
 
@@ -87,13 +115,22 @@ box applies naked and hidden singles and updates both perpendicular
 permutation domains. Three digits confined to one local line fill its
 three cells.
 
-At a branch point, the solver looks for digits whose row choices also
-restrict columns, or vice versa. For example, if a digit occurs in several
-rows but at most once in each column, eliminating a row eliminates every
-column it occupied. The score rewards this interaction in up to two boxes.
-It also considers unresolved digits, permutation counts and the difference
-between the two largest open-digit counts. The score affects only the
-order of search.
+In an open position, the solver favors two-way choices within a band.
+If a digit occurs in several rows but at most once per column in a box,
+eliminating a row removes all its columns for that digit. Even one column
+with a single supporting cell can help. For a two-permutation choice, an
+odd number of supports in a column means exactly one. For wider choices
+it can also mean three. The same test applies with rows and columns
+exchanged. The score combines these hints with the number of remaining
+permutations in each band.
+
+Below 80 permutations across the six bands, the solver skips the hints
+and picks the narrowest unresolved band. When only one more solution is
+needed, at least 128 permutations remain overall and at least 16 remain
+in the chosen band, it tries the less supported side of a binary choice
+first. It counts supporting cells in the three affected boxes. These
+thresholds are empirical. The hints can change which witness appears
+first and never remove a solution.
 
 A permutation and its complement partition the solutions. Once all six
 domains are fixed, every digit has both coordinates in every box. If two
@@ -109,25 +146,91 @@ make profile PUZZLES=data/tdoku/p6 LIMIT=2 SECONDS_TO_SAMPLE=10
 ```
 
 [Packed tests](packed_test.c) cover all 512³ lane triples, all 512 single-digit
-box patterns, projections and queue merging. [Exact cover](test.c) checks
+box patterns, projections, queue merging and both orientations of each
+pair of permutations. [Exact cover](test.c) checks
 both limits with and without witnesses, including contradictory, unique and
 multiple-solution cases. The profiler counts operations in a separate build
 and samples optimized code with SIGPROF. Inlining makes line attribution
 approximate.
 
-A separate [generator](holdout.c) creates 2,048 puzzles without calling the
+On p6, counting to two averaged 77.11 branches, 155.22 nodes and
+2,133.29 box visits. Of those visits, 814.64 left the box unchanged.
+Local singles and projection each accounted for about 25% of 1,421
+samples. This profile uses the default Makefile flags and requests
+witnesses at both limits. Use the benchmark runners for wall times.
+
+### What changing the order can save
+
+For a unique puzzle, the path to the solution is fixed once the splits
+are fixed. Trying the correct child first at every split would leave
+just that path. The following diagnostic counts work along the path
+without changing which child the solver actually tries.
+
+| First solution | All nodes | Path nodes | All box visits | Path visits |
+|---|---:|---:|---:|---:|
+| p5 | 41.98 | 6.98 | 606.60 | 107.41 |
+| p6 | 69.30 | 7.89 | 965.59 | 114.95 |
+
+To reproduce the diagnostic in a limit-1 event build, keep a second pair
+of node and visit counters. Save that pair just before the first recursive
+call in `search`. Restore it when that call returns zero. This removes
+the entire failed subtree, including nested failures, exactly once. Both
+sets contain only unique puzzles. Their count-to-two searches visit both
+children of every split regardless of order. A reduction in visits alone
+does not predict the same reduction in elapsed time.
+
+### Independent checks
+
+The [generator](holdout.c) creates 2,048 puzzles without calling the
 production solver. It fills random grids and removes clues while preserving
 uniqueness with independent exact cover. Every eighth puzzle loses one
-more clue, and the next receives a locally legal wrong clue. The set was
-frozen before tuning and has now been used for verification.
+more clue, and the next receives a locally legal wrong clue. Each mixed
+set has 1,536 unique, 256 multiple and 256 unsatisfiable puzzles.
+
+The first mixed set and a related sample of 384 unique cases were frozen
+before the branch experiments. [The selector](harden.c) takes the first
+384 unique puzzles and tries 4,096 random exchanges of one to three clues
+per puzzle. It accepts a swap if the puzzle stays unique and Tdoku needs
+at least as many guesses to count to two. These cases are much easier for
+Packed C than p6. The second mixed set was frozen before the last change
+to the child ordering rule. All three are now exposed.
+
+After building the native engines as above, run these commands to recreate
+the inputs and compare to the baseline. The [small-set runner](bench.c)
+checks witnesses before timing, warms up for one round, then alternates
+the two builds for nine rounds with at least 2,048 solves per round.
 
 ```sh
+dir=engine/build
+td=$dir/tdoku
+cc -std=c17 -O3 -DHOLDOUT_SEED=0xf142c6a9u engine/holdout.c engine/sudoku.c -o "$dir/gen"
+"$dir/gen" > "$dir/mixed"
+cc -std=c17 -O3 -DHOLDOUT_SEED=0xb345f283u engine/holdout.c engine/sudoku.c -o "$dir/gen"
+"$dir/gen" > "$dir/mixed2"
+cc -std=c17 -O3 -I"$td/include" -c engine/harden.c -o "$dir/harden.o"
+c++ -O3 -flto "$dir/harden.o" "$td/td.o" "$td/util.o" -o "$dir/harden"
+"$dir/harden" < "$dir/mixed" > "$dir/selected"
+shasum -a 256 "$dir/mixed" "$dir/mixed2" "$dir/selected"
 make sanitize
-cc -std=c17 -O3 engine/holdout.c engine/sudoku.c -o engine/build/generate
-engine/build/generate > engine/build/holdout
-shasum -a 256 engine/build/holdout
-engine/build/sanitize engine/build/holdout
+"$dir/sanitize" "$dir/selected" "$dir/mixed" "$dir/mixed2" data/tdoku/p6
+BASELINE=76b184d make bench PUZZLES=data/tdoku/p6 CFLAGS="-O3 -march=native -flto"
+"$dir/bench" "$dir/selected" "$dir/mixed" "$dir/mixed2"
 ```
 
-Expected SHA-256 is `ed2507fd5c9b6fdfcf1ec1d57f9f3bb832caae507c16433e2c959cfe6e5b8ce6`.
-The sanitizer executable also runs its built-in cases.
+| Input | SHA-256 |
+|---|---|
+| Mixed | `f1e2aabecaabbb71b0e90f241f57dfc12a5826385964bcb1e7e3caf2ff423bf3` |
+| Mixed 2 | `a8a5135c3a8d7a1e03b6924140b59c808d80663d8aa4d4d03e40c80b25ab3788` |
+| Tdoku-selected | `787e66195cae4cc90055002976f2d6aa80d07ddf738359bdc9a9359a315912a4` |
+
+The table gives median µs per puzzle on this M3, including first-solution
+reconstruction and counting without grids. The mixed checks show a cost
+on easier inputs. Each supported external engine also agreed on the
+per-puzzle counts for all three generated sets.
+
+| Input | First, baseline | First, current | Count, baseline | Count, current |
+|---|---:|---:|---:|---:|
+| Mixed | 0.736 | 0.741 | 0.756 | 0.800 |
+| Mixed 2 | 0.734 | 0.744 | 0.791 | 0.810 |
+| Tdoku-selected | 1.169 | 1.138 | 1.580 | 1.573 |
+| p6 | 14.765 | 12.098 | 27.864 | 27.499 |
