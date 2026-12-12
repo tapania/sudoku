@@ -53,13 +53,10 @@ def source(repo, path, target):
     shutil.copyfile(cached, target)
 
 
-def build(baseline, native):
+def build_tdoku(flags):
     for path in ["include/tdoku.h", "src/solver_dpll_triad_simd.cc", "src/bitutil.h",
                  "src/simd_vectors.h", "src/util.cc", "src/util.h"]:
         source(TDOKU, path, BUILD / path)
-    flags = ["-O3", "-march=native"]
-    if native:
-        flags.append("-flto")
     simd = []
     if platform.machine().lower() in ("arm64", "aarch64"):
         source(NEON, "sse2neon.h", BUILD / "include/sse2neon.h")
@@ -72,12 +69,22 @@ def build(baseline, native):
         [*cxx, "-c", "src/util.cc", "-o", "util.o"],
         [*cc, "-DUSE_TDOKU", "-Iinclude", "-c", "../../tdoku_bench.c", "-o", "runner.o"],
         ["c++", *flags, "runner.o", "td.o", "util.o", "-o", "tdoku"],
-        [*cc, "../../sudoku.c", "../../tdoku_bench.c", "-o", "packed"],
     ]
-    if baseline:
-        commands.append([*cc, baseline.resolve(), "../../tdoku_bench.c", "-o", "before"])
     for cmd in commands:
         subprocess.run(cmd, cwd=BUILD, check=True)
+
+
+def build(baseline, native, paired=False):
+    BUILD.mkdir(parents=True, exist_ok=True)
+    flags = ["-O3", "-march=native"]
+    if native or paired:
+        flags.append("-flto")
+    if not paired:
+        build_tdoku(flags)
+    for name, path in [("packed", Path("engine/sudoku.c")), ("before", baseline)]:
+        if path:
+            subprocess.run(["cc", "-std=c17", *flags, path, "engine/tdoku_bench.c",
+                            "-o", BUILD / name], check=True)
     if native:
         subprocess.run(["sh", "engine/native.sh"], check=True, stdout=sys.stderr)
 
@@ -94,8 +101,8 @@ def measure(engine, limit, puzzle, output):
     return float(row[3]), output.read_bytes()
 
 
-def compare(rounds, sets, baseline, native):
-    engines = ["packed", "tdoku"]
+def compare(rounds, sets, baseline, native, paired=False):
+    engines = ["packed"] if paired else ["packed", "tdoku"]
     if native:
         engines += RUST
     if baseline:
@@ -110,7 +117,9 @@ def compare(rounds, sets, baseline, native):
                 for k in (1, 2):
                     order = [e for e in engines if k == 1 or e != "rkcr7"]
                     seconds = dict.fromkeys(order, 0.0)
-                    if (r + k) % 2:
+                    # Two engines already exchange places on every round
+                    # via offset below. Reversing as well cancels that swap.
+                    if (k + (r if len(order) > 2 else 0)) % 2:
                         order.reverse()
                     with (DATA / f"p{i}").open("rb") as source:
                         for start in range(0, size, BLOCK):
@@ -142,10 +151,14 @@ if __name__ == "__main__":
     parser.add_argument("--rounds", default=1, type=int)
     parser.add_argument("--sets", type=int, nargs="+", choices=range(9), default=range(9))
     parser.add_argument("--baseline", type=Path, help="previous sudoku.c with its headers nearby")
+    parser.add_argument("--paired", action="store_true",
+                        help="benchmark just the C solver and --baseline, both with native LTO")
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error("rounds must be positive")
+    if args.paired and (args.native or not args.baseline):
+        parser.error("--paired requires --baseline and excludes --native")
     prepare()
     if not args.prepare:
-        build(args.baseline, args.native)
-        compare(args.rounds, args.sets, args.baseline, args.native)
+        build(args.baseline, args.native, args.paired)
+        compare(args.rounds, args.sets, args.baseline, args.native, args.paired)

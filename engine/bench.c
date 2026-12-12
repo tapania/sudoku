@@ -85,8 +85,8 @@ static int compare(const char *file) {
                 double start = now();
                 for (size_t r = 0; r < reps; r++)
                     for (size_t i = 0; i < n; i++) {
-                        int count = solve[e](p[i], k, out);
-                        sum += count + (count ? out[81*count-1] : 0);
+                        int count = solve[e](p[i], k, k == 1 ? out : NULL);
+                        sum += count + (k == 1 && count ? out[80] : 0);
                     }
                 double elapsed = now() - start;
                 if (round >= 0) times[e][round] = elapsed * 1e6 / (n*reps);

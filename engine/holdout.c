@@ -4,7 +4,10 @@
 #include "test.c"
 #undef main
 
-static uint32_t seed = 0x8c39bd72;
+#ifndef HOLDOUT_SEED
+#define HOLDOUT_SEED 0x8c39bd72u
+#endif
+static uint32_t seed = HOLDOUT_SEED;
 
 static unsigned draw(unsigned n) {
     seed ^= seed << 13;

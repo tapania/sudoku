@@ -10,7 +10,7 @@ DATASETS = ["Kaggle", "Unbiased", "17 clues", "Top1465", "Forum 1905",
             "Forum 1905 11+", "Forum 1106", "Serg", "Generation"]
 LABEL = {"packed": "Packed C", "triad": "FD Triad", "auto_fd": "FD Auto",
          "jcz": "FD JCZ", "rust_sudoku": "rust_sudoku", "rkcr7": "RKCR7",
-         "tdoku": "Tdoku"}
+         "tdoku": "Tdoku", "before": "Baseline"}
 
 
 def load(stream):
@@ -18,8 +18,6 @@ def load(stream):
     sets, engines, rounds = set(), set(), set()
     for row in csv.DictReader(stream):
         engine = row["engine"]
-        if engine == "before":
-            continue
         name = row["corpus"]
         i = int(name.removeprefix("p"))
         k, r = int(row["limit"]), int(row["round"])
@@ -38,7 +36,13 @@ def load(stream):
         sets.add(i)
         rounds.add(r)
         engines.add(engine)
-    required = set(LABEL) if engines.intersection(RUST) else {"packed", "tdoku"}
+    required = {"packed", "before"}
+    if "tdoku" in engines:
+        required = {"packed", "tdoku"}
+        if engines.intersection(RUST):
+            required.update(RUST)
+        if "before" in engines:
+            required.add("before")
     if not sets or engines != required or rounds != set(range(1, max(rounds)+1)):
         raise ValueError("Missing sets, engines or rounds")
     for i in sets:
