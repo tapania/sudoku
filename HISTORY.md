@@ -22,6 +22,18 @@ The [solver guide](engine/README.md) describes the current implementation.
   sparse contradictions. The current score also penalizes bands with
   many remaining permutations.
 * Basic profile-guided compilation did not produce a repeatable advantage.
+* Packing two rows into one 64-bit word and using NEON for local singles
+  did not beat the scalar lanes. More precise checks for changes in
+  sibling boxes saved visits but added projection work.
+* In a band let `f[i]` and `r[j]` count digits using each forward and
+  reverse permutation. Each pair meets in one box on one line. Those
+  three cells must contain exactly the digits using either permutation,
+  so `f[i] + r[j] = 3` for every pair. Thus all forward counts equal some
+  `k` and all reverse counts equal `3-k`. Testing all four values and
+  checking Hall's condition on subsets of permutations reduced p6
+  count-to-two decisions from 77 to 65 per grid in a prototype. Testing
+  the subsets was too expensive. Cheaper packed checks for empty and
+  nearly forced permutations lost most of that reduction.
 
 All public Tdoku sets are development data. Use a fresh independent set
 for future confirmation.

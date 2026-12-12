@@ -74,26 +74,59 @@ static void test_queue(void) {
 static void test_hints(void) {
     for (unsigned mask=0; mask<512; mask++) {
         Box boxes[9] = {0};
-        unsigned rows[3] = {0}, cols[3] = {0}, link[18], open[9];
+        unsigned rows[3] = {0}, cols[3] = {0}, link[18];
         for (unsigned i=0; i<9; i++) if (mask & (1u<<i)) {
             rows[i/3]++;
             cols[i%3]++;
             for (unsigned k=0; k<9; k++)
                 boxes[k].row[i/3] |= (1u<<k) << (10*(i%3));
         }
-        branch_hints(boxes, link, open);
+        branch_hints(boxes, link);
         int nr = !!rows[0] + !!rows[1] + !!rows[2];
         int nc = !!cols[0] + !!cols[1] + !!cols[2];
         int n = __builtin_popcount(mask);
+        int span = nr > 1 && nc > 1;
+        int odd_row = (rows[0] | rows[1] | rows[2]) & 1;
+        int odd_col = (cols[0] | cols[1] | cols[2]) & 1;
         for (unsigned k=0; k<9; k++) {
-            if (open[k] != (n>1) ||
-                link[k] != (nr>1 && nc==n ? 1u<<k : 0) ||
-                link[k+9] != (nc>1 && nr==n ? 1u<<k : 0)) abort();
+            unsigned h = (nr > 1 && nc == n) | ((span && odd_col) << 9);
+            unsigned v = (nc > 1 && nr == n) | ((span && odd_row) << 9);
+            if (link[k] != h << k || link[k+9] != v << k) abort();
         }
     }
 }
 
+// Count supporting cells directly for both orientations of each line.
+static void test_order(void) {
+    State s = {0};
+    for (unsigned i=0; i<6; i++)
+        for (unsigned d=1; d<=ALL; d<<=1)
+            for (unsigned pattern=0; pattern<512; pattern++) {
+                unsigned supports[6] = {0};
+                for (unsigned j=0; j<3; j++) {
+                    unsigned k = i < 3 ? 3*i+j : i-3+3*j;
+                    s.box[k] = (Box){0};
+                    for (unsigned r=0; r<3; r++)
+                        for (unsigned c=0; c<3; c++) {
+                            if (!(pattern & (1u << ((3*r+c+j)%9)))) continue;
+                            s.box[k].row[r] |= d << (10*c);
+                            for (unsigned p=0; p<6; p++) {
+                                unsigned line = (p+(p<3 ? j : 3-j))%3;
+                                supports[p] += (i < 3 ? r : c) == line;
+                            }
+                        }
+                }
+                for (unsigned p=0; p<6; p++)
+                    for (unsigned q=p+1; q<6; q++) {
+                        Band a = (Band)d << (10*p), b = (Band)d << (10*q);
+                        Band expected = supports[p] <= supports[q] ? a : b;
+                        if (prefer(&s, i, a|b, a) != expected) abort();
+                    }
+            }
+}
+
 int main(void) {
+    test_order();
     test_hints();
     test_queue();
     test_permutations();

@@ -166,7 +166,7 @@ static inline unsigned majority(unsigned a, unsigned b, unsigned c) {
 // and each candidate column supports only one row. Removing a row then
 // removes its columns too. Transpose the test for vertical decisions.
 // Compute these hints only at branch points, never inside propagation.
-static inline void branch_hints(const Box boxes[9], unsigned link[18], unsigned open[9]) {
+static inline void branch_hints(const Box boxes[9], unsigned link[18]) {
 #if defined(__clang__) && !defined(SUDOKU_SANITIZE)
 #pragma clang loop vectorize_width(4) interleave_count(1)
 #endif
@@ -176,10 +176,95 @@ static inline void branch_hints(const Box boxes[9], unsigned link[18], unsigned 
         unsigned cols = fold(repeated_lanes(a | b | c));
         unsigned same_col = fold(majority(a, b, c));
         unsigned same_row = fold(repeated_lanes(a) | repeated_lanes(b) | repeated_lanes(c));
-        link[k] = rows & ~same_col;
-        link[k+9] = cols & ~same_row;
-        open[k] = __builtin_popcount(rows | cols);
+        // For a two-permutation choice the digit spans at most two
+        // rows. Odd column support therefore means just one cell.
+        // On wider choices it is only a hint, as three is also odd.
+        unsigned odd_col = fold(a ^ b ^ c);
+        unsigned odd_row = ((a ^ (a >> 10) ^ (a >> 20)) |
+                             (b ^ (b >> 10) ^ (b >> 20)) |
+                             (c ^ (c >> 10) ^ (c >> 20))) & ALL;
+        unsigned span = rows & cols;
+        link[k] = (rows & ~same_col) | ((span & odd_col) << 9);
+        link[k+9] = (cols & ~same_row) | ((span & odd_row) << 9);
     }
+}
+
+static inline unsigned choose(const State *s, unsigned total, Band *options) {
+    // When few alternatives remain, computing links costs more than
+    // it saves. Each resolved band has exactly nine set bits.
+    if (total < 80) {
+        unsigned best = 0, narrow = 55;
+        for (unsigned i=0; i<6; i++) {
+            unsigned width = __builtin_popcountll(s->band[i]);
+            if (width > 9 && width < narrow) {
+                narrow = width;
+                best = i;
+            }
+        }
+        Band v = s->band[best];
+        unsigned d = unresolved(v);
+        *options = v & ((d & -d) * (BOTH * ONE));
+        return best;
+    }
+
+    unsigned link[18];
+    branch_hints(s->box, link);
+    unsigned best = 0, digits = 0;
+    int score = 100;
+#ifdef __clang__
+#pragma clang loop unroll(full)
+#endif
+    for (unsigned i=0; i<6; i++) {
+        Band v = s->band[i];
+        unsigned choices = unresolved(v);
+
+        // Prefer a two-way split within each band. A third permutation
+        // needs three offsets or a repeated offset plus another offset.
+        Triple f = v & FULL, r = v >> 30, u = f | r;
+        unsigned a = u & ALL, b = (u >> 10) & ALL, c = u >> 20;
+        unsigned more = (a & b & c) | (fold(f & r) & majority(a,b,c));
+        if (choices & ~more) choices &= ~more;
+
+        unsigned k = i < 3 ? 3*i : i+6, step = i < 3 ? 1 : 3;
+        unsigned p = link[k], q = link[k+step], t = link[k+2*step];
+        unsigned eligible = choices | (choices << 9);
+        unsigned pair = eligible & majority(p, q, t);
+        unsigned one = choices & (p | q | t);
+        unsigned two = pair & ALL, partial = pair >> 9;
+        unsigned mixed = one & partial;
+
+        // Prefer narrow domains. Credit full links in one and two
+        // boxes, partial links in two, and a digit with both kinds.
+        int links = (one != 0) + (two != 0) + (partial != 0) + (mixed != 0);
+        int cost = __builtin_popcountll(v) - 16*links;
+        if (!choices) cost = 100;
+        if (cost < score) {
+            best = i;
+            score = cost;
+            digits = two ? two : mixed ? mixed : one ? one : partial ? partial : choices;
+        }
+    }
+    *options = s->band[best] & ((digits & -digits) * (BOTH * ONE));
+    return best;
+}
+
+// For a binary split, try the permutation with fewer supporting cells
+// first. This only reorders the children and cannot prune a solution.
+static inline Band prefer(const State *s, unsigned best, Band opts, Band bit) {
+    Band rest = opts ^ bit;
+    if (rest & (rest - 1)) return bit;
+    int delta = 0;
+    for (unsigned j=0; j<3; j++) {
+        Triple left = project(bit, j), right = project(rest, j);
+        unsigned k = best < 3 ? 3*best+j : best-3+3*j;
+        for (unsigned r=0; r<3; r++) {
+            Triple cells = s->box[k].row[r];
+            Triple a = best < 3 ? ((left >> (10*r)) & ALL)*ONE : left;
+            Triple b = best < 3 ? ((right >> (10*r)) & ALL)*ONE : right;
+            delta += __builtin_popcount(cells & a) - __builtin_popcount(cells & b);
+        }
+    }
+    return delta > 0 ? rest : bit;
 }
 
 // @step Queue and recursion
@@ -211,54 +296,15 @@ static int search(State *s, unsigned pending, int limit, uint8_t *out) {
         return 1;
     }
     // @step Branch selection
-    unsigned link[18], open[9];
-    branch_hints(s->box, link, open);
-    unsigned best = 0, digits = 0;
-    int score = 100;
-#ifdef __clang__
-#pragma clang loop unroll(full)
-#endif
-    for (unsigned i=0; i<6; i++) {
-        Band v = s->band[i];
-        unsigned choices = unresolved(v);
-        int count = __builtin_popcount(choices);
-
-        // Prefer a two-way split within each band. A third permutation
-        // needs three offsets or a repeated offset plus another offset.
-        Triple f = v & FULL, r = v >> 30, u = f | r;
-        unsigned a = u & ALL, b = (u >> 10) & ALL, c = u >> 20;
-        unsigned more = (a & b & c) | (fold(f & r) & majority(a,b,c));
-        if (choices & ~more) choices &= ~more;
-
-        unsigned k = i < 3 ? 3*i : i-3, step = i < 3 ? 1 : 3;
-        int x = open[k], y = open[k+step], z = open[k+2*step];
-        int high = x > y ? x : y, low = x < y ? x : y;
-        if (z > high) high = z;
-        if (z < low) low = z;
-        int middle = x+y+z-low-high;
-
-        if (i >= 3) k += 9;
-        unsigned p = link[k], q = link[k+step], t = link[k+2*step];
-        unsigned one = choices & (p | q | t);
-        unsigned two = choices & majority(p,q,t);
-        // Reward links in up to two boxes. Favor bands with fewer
-        // unresolved digits and a larger gap between the two most open
-        // boxes. Penalize wide permutation domains to avoid splitting
-        // loose bands too early. These weights only order the search.
-        int width = __builtin_popcountll(v);
-        int cost = 2*count + middle - high + width/4 - 24*((one != 0) + (two != 0));
-        if (!choices) cost = 100;
-        if (cost < score) {
-            best = i;
-            score = cost;
-            digits = two ? two : one ? one : choices;
-        }
-    }
-    // @step Branch setup
     COUNT(BRANCHES);
-    Band band = s->band[best];
-    Band opts = band & ((digits & -digits) * (BOTH * ONE));
+    Band opts;
+    unsigned best = choose(s, total, &opts);
     Band bit = opts & -opts;
+    // Ordering children pays off when both the board and the selected
+    // band are still open. On tight bands it can prolong a failed guess.
+    if (limit == 1 && total >= 128 && __builtin_popcountll(s->band[best]) >= 16)
+        bit = prefer(s, best, opts, bit);
+    // @step Branch setup
     unsigned dirty = best < 3 ? 7u << (best*3) : 73u << (best-3);
     // @step State copy
     // Split on one permutation versus all remaining permutations.
