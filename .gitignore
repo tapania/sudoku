@@ -5,4 +5,5 @@ __pycache__/
 /data/tdoku/
 
 /results.csv
+/hard.csv
 .DS_Store

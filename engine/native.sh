@@ -43,10 +43,17 @@ TOML
 cp "$rs/Cargo.lock" "$adapter/Cargo.lock"
 RK_SOURCE="$rk/src/solver.rs" cargo build --manifest-path "$adapter/Cargo.toml" --release --lib
 lib="$adapter/target/release/libengines"
+set --
 case $(uname -s) in
     Darwin) lib="$lib.dylib" ;;
+    Linux)
+        # Some rustc builds give the shared object a SONAME. In that case
+        # the loader needs a search path even when linked by absolute path.
+        lib="$lib.so"
+        set -- '-Wl,-rpath,$ORIGIN/../native/adapter/target/release'
+        ;;
     *) lib="$lib.so" ;;
 esac
 for engine in triad auto_fd jcz rust_sudoku rkcr7; do
-    cc -std=c17 -O3 -flto -march="$cpu" -Dsudoku_solve="$engine" engine/tdoku_bench.c "$lib" -o "$build/tdoku/$engine"
+    cc -std=c17 -O3 -flto -march="$cpu" -Dsudoku_solve="$engine" engine/tdoku_bench.c "$lib" "$@" -o "$build/tdoku/$engine"
 done

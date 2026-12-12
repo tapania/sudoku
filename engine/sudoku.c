@@ -15,6 +15,14 @@ typedef struct {
     Box box[9];
 } State;
 
+#if defined(__AVX512VBMI__) && defined(__AVX512VPOPCNTDQ__) && defined(__AVX512VL__) && \
+    defined(__AVX512BW__) && defined(__AVX512CD__) && defined(__has_builtin)
+#if __has_builtin(__builtin_shufflevector) && !defined(SUDOKU_SCALAR) && !defined(SUDOKU_CLOSURE)
+#define SUDOKU_AVX512
+#include "avx512.h"
+#endif
+#endif
+
 static inline Triple other_lines(Triple x) {
     return ((x >> 10) | (x << 10) | (x >> 20) | (x << 20)) & FULL;
 }
@@ -76,7 +84,12 @@ static __attribute__((always_inline)) inline int visit(State *s, unsigned k, uns
     Triple a = box->row[0] & cols & ((rows & ALL)*ONE);
     Triple b = box->row[1] & cols & (((rows >> 10) & ALL)*ONE);
     Triple c = box->row[2] & cols & ((rows >> 20)*ONE);
+#ifdef SUDOKU_AVX512
+    // Combine all differences before branching on x86.
+    if (((a ^ box->row[0]) | (b ^ box->row[1]) | (c ^ box->row[2])) == 0) {
+#else
     if (a == box->row[0] && b == box->row[1] && c == box->row[2]) {
+#endif
         COUNT(UNCHANGED);
         return 1;
     }
@@ -196,10 +209,12 @@ static inline void branch_hints(const Box boxes[9], unsigned link[18]) {
     }
 }
 
+enum { HINT_THRESHOLD = 80 };
+
 static inline unsigned choose(const State *s, unsigned total, Band *options) {
     // When few alternatives remain, computing links costs more than
     // it saves. Each resolved band has exactly nine set bits.
-    if (total < 80) {
+    if (total < HINT_THRESHOLD) {
         unsigned best = 0, narrow = 55;
         for (unsigned i=0; i<6; i++) {
             unsigned width = __builtin_popcountll(s->band[i]);
@@ -289,6 +304,9 @@ static int search(State *s, unsigned pending, int limit, uint8_t *out) {
     unsigned total = 0;
     for (unsigned i=0; i<6; i++) total += __builtin_popcountll(s->band[i]);
     if (total == 54) {
+#ifdef SUDOKU_AVX512
+        if (!extract_avx512(s, out)) return 0;
+#else
         // Both coordinates of every digit are fixed. Every box must
         // still cover all nine digits and have exactly one per cell.
         for (unsigned k=0; k<9; k++) {
@@ -299,13 +317,18 @@ static int search(State *s, unsigned pending, int limit, uint8_t *out) {
                     out[k/3*27+k%3*3+i*9+j] = 1 + __builtin_ctz((x >> (j*10)) & ALL);
             }
         }
+#endif
         COUNT(SOLUTIONS);
         return 1;
     }
     // @step Branch selection
     COUNT(BRANCHES);
     Band opts;
+#ifdef SUDOKU_AVX512
+    unsigned best = total >= HINT_THRESHOLD ? choose_avx512(s, &opts) : choose(s, total, &opts);
+#else
     unsigned best = choose(s, total, &opts);
+#endif
     Band bit = opts & -opts;
     // Ordering children pays off when both the board and the selected
     // band are still open. On tight bands it can prolong a failed guess.
@@ -336,6 +359,10 @@ static int search(State *s, unsigned pending, int limit, uint8_t *out) {
 int sudoku_solve(const uint8_t p[81], int limit, uint8_t *out) {
     if (limit != 1 && limit != 2) return -1;
     COUNT(PUZZLES);
+#ifdef SUDOKU_AVX512
+    State s;
+    if (!initialize_avx512(&s, p)) return -1;
+#else
     unsigned invalid = 0;
     for (unsigned k=0; k<81; k++) invalid |= p[k] > 9;
     if (invalid) return -1;
@@ -379,6 +406,7 @@ int sudoku_solve(const uint8_t p[81], int limit, uint8_t *out) {
         s.band[i] &= ~lift(other_lines(rows), j);
         s.band[3+j] &= ~lift(other_lines(cols), i);
     }
+#endif
     // @step Digit symmetry
     // A clue in a band allows just one forward offset for its digit.
     // Two distinct forward offsets surviving in all three horizontal

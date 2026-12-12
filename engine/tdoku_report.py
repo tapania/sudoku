@@ -1,6 +1,7 @@
 """Render current solver comparisons from the streaming benchmark CSV."""
 import csv
 from math import isclose, isfinite
+from pathlib import Path
 from statistics import median
 import sys
 
@@ -91,5 +92,73 @@ def report(stream):
         table(f"{task} in µs per puzzle", ["Set", "Records"] + [LABEL[e] for e in order], rows)
 
 
+def overview():
+    """Rebuild the README tables from the complete and hard-set runs."""
+    def read(name, expected_sets):
+        with Path(__file__).with_name(name).open() as stream:
+            sets, engines, times = load(stream)
+        if sets != list(expected_sets) or set(engines) != {"packed", "tdoku", *RUST}:
+            raise ValueError(f"Incomplete comparison in {name}")
+        return times
+
+    def comparison(times, sets, limit):
+        # Choose one fixed competitor for the entire requested workload.
+        elapsed = {e: sum(times[i, limit, e] for i in sets)
+                   for e in LABEL if (sets[0], limit, e) in times}
+        mine = elapsed.pop("packed")
+        best = min(elapsed, key=elapsed.get)
+        return mine, elapsed[best], best
+
+    def result(mine, other, best, scale):
+        if scale:
+            left, right = f"{mine*scale:.2f}", f"{other*scale:.2f}"
+        else:
+            left, right = f"{sum(COUNTS)/mine:,.0f}", f"{sum(COUNTS)/other:,.0f}"
+        if mine < other:
+            left = f"**{left}**"
+        elif other < mine:
+            right = f"**{right}**"
+        return [left, f"{right} · {LABEL[best]}", f"{other/mine:.2f}×"]
+
+    corpora = range(len(COUNTS))
+    machines = {"Apple M3": "m3", "Ryzen AI 9 HX 370": "amd"}
+    full = [read(f"{stem}.csv", corpora) for stem in machines.values()]
+    hard = [read(f"{stem}-hard.csv", [5, 6]) for stem in machines.values()]
+    rows = []
+    for machine, times in zip(machines, full):
+        row = [machine]
+        for k in (1, 2):
+            row.extend(result(*comparison(times, corpora, k), scale=None))
+        rows.append(row)
+    table("Throughput in puzzles per second",
+          ["CPU", "First", "Best other", "Speedup", "Count", "Best other", "Speedup"], rows)
+
+    rows = []
+    for i in (5, 6):
+        for k, task in ((1, "First"), (2, "Unique")):
+            row = [f"p{i} · {task}"]
+            for times in hard:
+                row.extend(result(*comparison(times, [i], k), scale=1e6/COUNTS[i]))
+            rows.append(row)
+    table("Hard sets in µs per puzzle",
+          ["Task", "M3", "Best other", "Speedup", "Ryzen", "Best other", "Speedup"], rows)
+
+    rows = []
+    for i in corpora:
+        row = [f"p{i} {DATASETS[i]}", f"{COUNTS[i]:,}"]
+        for k in (1, 2):
+            for times in full:
+                mine, other, _ = comparison(times, [i], k)
+                row.append(f"{other/mine:.2f}×")
+        rows.append(row)
+    table("Speedup over the fastest alternative on each set",
+          ["Set", "Puzzles", "M3 first", "Ryzen first", "M3 count", "Ryzen count"], rows)
+
+
 if __name__ == "__main__":
-    report(sys.stdin)
+    if sys.argv[1:] == ["--overview"]:
+        overview()
+    elif len(sys.argv) == 1:
+        report(sys.stdin)
+    else:
+        sys.exit("Usage: python3 engine/tdoku_report.py [--overview]")

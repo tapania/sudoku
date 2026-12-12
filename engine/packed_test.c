@@ -130,7 +130,7 @@ static void test_order(void) {
             }
 }
 
-#ifdef SUDOKU_NEON
+#if defined(SUDOKU_NEON) || defined(SUDOKU_AVX512)
 static unsigned random_bits(void) {
     static uint32_t x = 0xc13e1775u;
     x ^= x << 13;
@@ -138,7 +138,85 @@ static unsigned random_bits(void) {
     x ^= x << 5;
     return x;
 }
+#endif
 
+#ifdef SUDOKU_AVX512
+// Check every byte position, including the boundary between the two
+// input loads. A one-clue grid determines exactly two of the six bands.
+static void test_avx512_io(void) {
+    uint8_t p[81] = {0}, out[83] = {0};
+    State s;
+    for (unsigned cell=0; cell<81; cell++) {
+        unsigned i = cell/27, j = cell%9/3;
+        unsigned r = cell/9%3, c = cell%3;
+        for (unsigned d=1; d<=9; d++) {
+            unsigned bit = 1u << (d-1);
+            p[cell] = d;
+            if (!initialize_avx512(&s, p)) abort();
+            for (unsigned k=0; k<6; k++) {
+                Band expected = BOTH * FULL;
+                if (k == i) expected &= ~lift(other_lines(bit << (10*r)), j);
+                if (k == j+3) expected &= ~lift(other_lines(bit << (10*c)), i);
+                if (s.band[k] != expected) abort();
+            }
+            for (unsigned k=0; k<9; k++)
+                for (unsigned row=0; row<3; row++) {
+                    Triple expected = FULL | (row == 0 ? 0x80000000u : 0);
+                    if (k == 3*i+j && row == r) expected ^= (ALL ^ bit) << (10*c);
+                    if (s.box[k].row[row] != expected) abort();
+                }
+        }
+        p[cell] = 10;
+        if (initialize_avx512(&s, p)) abort();
+        p[cell] = 0;
+    }
+
+    // Independent singletons distinguish every position of the output
+    // shuffles. Sentinels catch writes past the 81-byte destination.
+    for (unsigned trial=0; trial<256; trial++) {
+        for (unsigned cell=0; cell<81; cell++) {
+            p[cell] = 1 + random_bits()%9;
+            Triple *row = &s.box[cell/27*3+cell%9/3].row[cell/9%3];
+            if (cell%3 == 0) *row = 0;
+            *row |= 1u << (10*(cell%3)+p[cell]-1);
+        }
+        out[0] = out[82] = 255;
+        if (!extract_avx512(&s, out+1) || memcmp(out+1,p,81) ||
+            out[0] != 255 || out[82] != 255) abort();
+        s.box[trial%9].row[trial/9%3] |= 3u << (10*(trial/27%3));
+        if (extract_avx512(&s, NULL)) abort();
+    }
+}
+
+static void test_avx512_choices(void) {
+    for (unsigned trial=0; trial<8192; trial++) {
+        State s;
+        for (unsigned i=0; i<6; i++) {
+            Band v = random_bits();
+            v |= (Band)random_bits() << 32;
+            s.band[i] = v & (BOTH * FULL);
+            if (trial % 8 == 0) s.band[i] = BOTH * FULL; // ties
+            if (trial % 8 == 1 && i != trial/8%6) s.band[i] = ALL;
+        }
+        s.band[trial/8%6] |= BOTH; // at least one choice
+        for (unsigned k=0; k<9; k++)
+            for (unsigned r=0; r<3; r++) s.box[k].row[r] = random_bits() & FULL;
+        unsigned link[18];
+        branch_hints(s.box,link);
+        BoxGroups g = hints_avx512(s.box);
+        for (unsigned i=0; i<6; i++) {
+            unsigned k = i < 3 ? 3*i : i+6, step = i < 3 ? 1 : 3;
+            if (g.first[i] != link[k] || g.middle[i] != link[k+step] ||
+                g.last[i] != link[k+2*step]) abort();
+        }
+        Band expected, actual;
+        if (choose(&s, HINT_THRESHOLD, &expected) != choose_avx512(&s, &actual) ||
+            expected != actual) abort();
+    }
+}
+#endif
+
+#ifdef SUDOKU_NEON
 // Vary the candidates around a known completion. Include contradictory
 // boxes and random restrictions on both orientations of the bands.
 // Compare all 54 domains and 81 cells, even on unsolved fixed points.
@@ -184,6 +262,11 @@ static void test_initial(void) {
 #endif
 
 int main(void) {
+#ifdef SUDOKU_AVX512
+    test_avx512_io();
+    test_avx512_choices();
+    puts("Passed AVX-512 input, output and 8192 scalar branch comparisons");
+#endif
 #ifdef SUDOKU_NEON
     test_initial();
     puts("Passed 8192 NEON vs scalar propagation checks");

@@ -4,6 +4,29 @@ The [archived research tree](https://github.com/tapania/sudoku/tree/a8afed6eb2f3
 contains the retired implementations, proofs and experiment logs.
 The [solver guide](engine/README.md) describes the current implementation.
 
+## AVX-512 on the Ryzen AI 9 HX 370
+
+The [AVX-512 path](engine/avx512.h) handles three operations with ample
+independent work. It reads clues across nine boxes, scores six possible
+branching bands and converts solved candidates back to row order. It
+keeps the existing search order, 160-byte recursive state and scalar
+propagation queue.
+
+* A five-round screen on 2,048 p4 puzzles favored Clang 21 with AVX-512
+  disabled for the previous C source. Enabling it took about 14% longer
+  on that build. Tdoku benefited from native AVX-512. For both solvers,
+  explicitly preferring 512-bit vectors gave the same machine code as
+  the compiler's native default.
+* Updating all three rows of a box using masked SIMD loads and stores
+  lost to scalar visits on the hard sets. Padding each box to 16 bytes
+  made that variant substantially slower. Combining the three unchanged
+  tests into one branch helped the GCC build on this CPU.
+* GCC 15 generated the fastest code for the new path. With GCC on both
+  revisions, p6 took about 6% less time for both tasks in nine interleaved
+  rounds. On the independent mixed puzzles, time fell by about 12%.
+  The [full comparison](engine/paired.csv) includes the stronger
+  Clang build of the previous revision as a separate control.
+
 ## Vectorizing the 9×9 solver on the M3
 
 Grouping three independent boxes works best at the start of a puzzle.

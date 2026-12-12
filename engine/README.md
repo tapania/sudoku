@@ -1,104 +1,110 @@
 # Solver and benchmark guide
 
-The [overview](../README.md) summarizes the case for this solver.
-The [M3 MacBook Air results](benchmarks.md) include all tested engines,
-timings by dataset and links to the raw data.
+The [overview](../README.md) compares Apple M3 and AMD Ryzen AI 9 HX 370.
+The [full results](benchmarks.md) include all solvers, times for each
+dataset and the raw measurements.
 
 ## Reproduce the comparison
 
-Run from the repository root with Python 3.9+, Git, Clang, Cargo and Rust.
-The first run downloads the corpus, the pinned solver sources and Cargo
-dependencies. Keep the computer on power and close other CPU-intensive jobs
-when possible. The full comparison can take over an hour.
+Run from the repository root with Python 3.9+, Git, a C/C++ toolchain
+with LTO, Cargo and Rust. The first run downloads the corpus, the pinned
+sources and Cargo dependencies. A full comparison can take over an hour.
+For a quick check, use `--sets 6`. Run one timed job per machine.
 
-For the [direct comparison](benchmarks.md#direct-comparison-on-the-hard-sets)
-in the main README, run both hard sets. Use just `--sets 6` for a quick check.
-
-```sh
-python3 engine/tdoku.py --native --rounds 5 --sets 5 6 > results.csv
-python3 engine/tdoku_report.py < results.csv
-```
-
-For a new full-corpus comparison in one session, use
-`python3 engine/tdoku.py --native --rounds 3 > results.csv`.
-The published full-corpus table combines two sessions as described below.
-To regenerate either table from the checked-in data, run
+On the M3, use the system Apple Clang toolchain. On Linux, we used
+Clang for Tdoku and GCC for Packed C. We pinned the runs to logical
+CPU 1. Select an available core on your own machine. Set `RUSTC` if
+the desired Rust compiler is outside your default Cargo toolchain.
 
 ```sh
-python3 engine/tdoku_report.py < engine/m3-hard.csv
-python3 engine/tdoku_report.py < engine/m3.csv
+# Apple M3
+python3 engine/tdoku.py --native --rounds 5 --sets 5 6 > hard.csv
+python3 engine/tdoku.py --native --rounds 3 --sets 0 1 2 3 5 6 7 8 4 > results.csv
 ```
 
-The report checks totals, timings and round coverage. Each throughput
-figure uses one fixed engine across all the sets in that run.
+```sh
+# AMD Ryzen AI 9 HX 370
+export CC=clang CXX=clang++ PACKED_CC=gcc
+taskset -c 1 python3 engine/tdoku.py --native --rounds 5 --sets 5 6 > hard.csv
+
+# Include the previous solver in the full run, as in the measurements here.
+BASELINE=fbff060 sh engine/previous.sh
+BASELINE_CC=clang BASELINE_CFLAGS=-mno-avx512f \
+  taskset -c 1 python3 engine/tdoku.py --native --rounds 3 --sets 0 1 2 3 5 6 7 8 4 \
+    --baseline engine/build/previous/sudoku.c > results.csv
+```
+
+Use `python3 engine/tdoku_report.py < results.csv` to check the totals,
+timings and round coverage and print Markdown tables. The same command
+works with any of the checked-in CSV files. The full AMD run has two
+views of the same timings, [the current comparison](amd.csv) and
+[the two C revisions](paired.csv). To time only the two C builds,
+replace `--native` with `--paired` in the last command.
+
+Run `python3 engine/tdoku_report.py --overview` to rebuild the three
+tables in the main README. As in [fastdoku's cross-platform comparison](https://github.com/rocketbombs/fastdoku/tree/93250e411ae862cded2a21f8ebd397882485458b#does-it-hold-up-off-the-development-machine),
+each dataset's speedup uses the fastest other solver on that machine.
+For throughput we sum the median pass times for each engine across all
+sets, then compare Packed C with the lowest total among the alternatives.
+This keeps the same engine on all nine datasets.
 
 The [driver](tdoku.py) verifies the archive SHA-256
 `9be0601c721ac4e702e3fe097576f025fcb99b216aabfe9dbea37cac43e6bc4f`
 and all nine record counts. It keeps downloads in the ignored
-`data/tdoku/` directory and builds in `engine/build/`. Repeated grids and
-overlaps between sets retain their original positions. The prepared files
-contain 81 digits or dots per record and one newline.
+`data/tdoku/` directory and builds in `engine/build/`. Repeated grids
+and overlaps between sets retain their original positions.
 
 ### Engines
 
-| Engine | Source | Configuration on Apple M3 |
+| Engine | Source | Configuration |
 |---|---|---|
-| Packed C | [sudoku.c](sudoku.c) | C17, native ARM64 |
-| FD Triad | [fastdoku](https://github.com/rocketbombs/fastdoku/tree/93250e411ae862cded2a21f8ebd397882485458b) | Native NEON |
-| FD JCZ | Same revision | [NEON band updates and grid extraction](https://github.com/rocketbombs/fastdoku/blob/93250e411ae862cded2a21f8ebd397882485458b/src/jcz.rs) |
+| Packed C | [sudoku.c](sudoku.c) | C17, native CPU |
+| FD Triad | [fastdoku](https://github.com/rocketbombs/fastdoku/tree/93250e411ae862cded2a21f8ebd397882485458b) | NEON on M3, AVX2 on Ryzen |
+| FD JCZ | Same revision | BMI2 on Ryzen and [NEON band updates and grid extraction](https://github.com/rocketbombs/fastdoku/blob/93250e411ae862cded2a21f8ebd397882485458b/src/jcz.rs) |
 | FD Auto | Same revision | Upstream JCZ gate and guess budget, then Triad on deferral |
 | rust_sudoku | [sudoku](https://github.com/Emerentius/sudoku/tree/b3f8f46945fe3ac78e49d32162e8ef7ed12a99c6) | `unchecked_indexing` enabled |
 | RKCR7 | [autoresearch-sudoku](https://github.com/Rkcr7/autoresearch-sudoku/tree/6572d08a00a1fb6938b0cc493d22772f8f903fed) | Native Rust, first solution only |
-| Tdoku | [Tdoku and data](https://github.com/t-dillon/tdoku/tree/af426180dc53aef89b82868e7b3fdfcf42165654) | C++17 DPLL Triad SIMD, SSE4.2 via [sse2neon](https://github.com/DLTcollab/sse2neon/tree/2272251cc3ad9cba8b8c47c4065811cfb396b802) |
+| Tdoku | [Tdoku and data](https://github.com/t-dillon/tdoku/tree/af426180dc53aef89b82868e7b3fdfcf42165654) | C++17 DPLL Triad SIMD, native on Ryzen and SSE4.2 on M3 via [sse2neon](https://github.com/DLTcollab/sse2neon/tree/2272251cc3ad9cba8b8c47c4065811cfb396b802) |
 
-The [full comparison](m3.csv) combines two sessions on the same laptop.
-Packed C ran alongside its baseline in the [paired run](paired.csv).
-The external rows come from the [pinned comparison](https://github.com/tapania/sudoku/blob/76b184d/engine/m3.csv)
-with [benchmark revision d640e39](https://github.com/tapania/sudoku/commit/d640e39).
-Both sessions used the set order p4, p5, p1, p0, p2, p3, p6, p7, p8.
-Clock speed and system activity can differ between sessions. The
-[direct p5 and p6 comparison](m3-hard.csv) measures all current builds
-together in a third session.
+### Hardware and compilers
 
-The machine ran macOS 26.5.2 on a 16 GB M3 MacBook Air. Apple Clang
-21 used `-O3 -march=native -flto`, plus `-DNDEBUG` for C++. Rust 1.93 used
-optimization level 3, `target-cpu=native`, fat LTO, one codegen unit and
-`panic=abort`. [native.sh](native.sh) checks the source revisions and builds
-the [Rust adapters](native.rs). The `--native` option enables these competitors
-and link-time optimization. Without it, the two-engine check only needs
-Python and the C and C++ compilers.
+| | Apple M3 | AMD Ryzen AI 9 HX 370 |
+|---|---|---|
+| System | MacBook Air, 16 GB, macOS 26.5.2 | Linux x86-64, kernel 7.0.0-38, 12 cores / 24 threads |
+| Packed C | Apple Clang 21, NEON | GCC 15.2, AVX-512 |
+| Tdoku | Apple Clang 21, SSE4.2 via sse2neon | Clang 21.1.8, native AVX-512 |
+| Rust | rustc 1.93, native ARM64 | rustc 1.93.1, native x86-64 |
+| Scheduling | macOS scheduler | CPU 1, boost on, SMT sibling 13, balanced performance |
 
-### Compare two solver revisions
+C17 and C++17 builds used `-O3 -march=native -flto`, plus `-DNDEBUG`
+for C++. The [Rust adapters](native.rs) used optimization level 3,
+`target-cpu=native`, fat LTO, one codegen unit and `panic=abort`.
+[native.sh](native.sh) checks the source revisions. The C wrappers for
+Rust used the system `cc`. We did not train any engine with PGO.
+Without `--native`, the default two-engine check needs only Python
+and the C and C++ compilers and omits LTO.
 
-The [paired measurements](paired.csv) use the same flags and runner for
-both C builds. The [baseline](https://github.com/tapania/sudoku/tree/a9dcfaa)
-predates the NEON initialization and scalar queue changes. The driver
-alternates which build runs first by block, task and round. It checks
-every result against the other build.
+On the Ryzen, the CPU reported AVX2, BMI1/2, POPCNT and AVX-512
+including BW, CD, VL, VBMI, BITALG and VPOPCNTDQ. GCC identified it as
+`znver5`. The previous [C revision](https://github.com/tapania/sudoku/tree/fbff060)
+ran fastest in our preliminary comparison with Clang and
+`-mno-avx512f`. We kept that build in the timed comparison. Tdoku was
+faster with AVX-512 enabled. The current C solver was faster with GCC.
+We kept a single build per engine across all sets and both tasks.
+The AMD before/after comparison therefore measures both source and
+compiler changes. The [independent checks](#independent-checks) use GCC
+for both C revisions to isolate the source change.
 
-```sh
-BASELINE=a9dcfaa sh engine/previous.sh
-python3 engine/tdoku.py --paired --baseline engine/build/previous/sudoku.c \
-    --rounds 3 --sets 4 5 1 0 2 3 6 7 8 > engine/build/paired.csv
-python3 engine/tdoku_report.py < engine/build/paired.csv
-```
+In the [paired Ryzen run](paired.csv), full-corpus throughput rose
+8.4% for each task. The current build reduced median time on all
+nine sets. The table shows time saved on the hard sets relative to the
+previous build in the same three rounds.
 
-Relative to the baseline in these same runs, throughput rose 1.3% for
-first solutions and 1.8% for counting. On p0, p1 and p2 the median time
-per puzzle fell 5.6–10.4%. On p8 it rose 0.5% for first solutions and
-0.2% for counting. Those increases are less than one nanosecond per grid.
-
-| Set | First solution, time saved | Count to two, time saved |
+| Set | Find one | Count to two |
 |---|---:|---:|
-| p4 | 0.9% | 1.7% |
-| p5 | 2.2% | 0.9% |
-| p6 | 1.2% | 1.2% |
-
-These are ratios of median times. The new build finished ahead in
-all three rounds of both tasks on p4 and p5. A p6 first-solution pass
-lasted under 5 ms, and the two builds traded places in one round.
-The [nine-round check](#independent-checks) also found little change
-on p6. Compare builds within a session when interpreting small gains.
+| p4 | 7.6% | 7.7% |
+| p5 | 7.5% | 7.5% |
+| p6 | 5.9% | 6.9% |
 
 ### What the clock covers
 
@@ -125,7 +131,7 @@ of those three rows. There are six possibilities. A stack imposes the
 same constraint on columns. The solver uses one 64-bit word for each
 of the three bands and three stacks. Each word stores six 9-bit digit
 masks, one per permutation. Nine boxes store cell candidates in 10-bit
-lanes. The recursive state occupies 160 bytes on ARM64.
+lanes. The recursive state occupies 160 bytes on both tested machines.
 
 [Tdoku](https://github.com/t-dillon/tdoku/blob/af426180dc53aef89b82868e7b3fdfcf42165654/src/solver_dpll_triad_simd.cc#L38-L61)
 also uses six configurations per digit and
@@ -141,6 +147,26 @@ three cells. Each remaining line mask is a subset of its projection.
 Losing any projected bit rules out at least one permutation that
 supported it. Comparing these masks tells the solver which neighbors
 need revisiting before it finishes updating the 64-bit words.
+
+### Where AVX-512 helps
+
+The [x86 implementation](avx512.h) uses wide vectors in three places.
+
+* The initializer gathers the same cell from all nine boxes. It packs
+  three rows per box and combines the constraints from all the clues
+  before storing the six band words.
+* The branch selector computes nine box hints and scores six bands in
+  parallel. The two unused lanes and resolved bands receive costs above
+  every legal score. An unsigned minimum with position preserves the
+  scalar tie order.
+* When a grid is requested, the decoder rearranges packed cells into
+  row order. A singleton's bit length gives its digit.
+
+Scalar code still processes the recursive queue. The AVX-512 path is
+selected at compile time when the target provides VBMI, VPOPCNTDQ, VL,
+BW and CD and the compiler supports vector shuffles. Use `-march=native`
+on the machine that will run the binary. For a portable build choose an
+appropriate target. `-DSUDOKU_SCALAR` disables the explicit SIMD paths.
 
 ### Where NEON helps
 
@@ -193,20 +219,32 @@ make sanitize
 make profile PUZZLES=data/tdoku/p6 LIMIT=2 SECONDS_TO_SAMPLE=10
 ```
 
+The sanitizer target keeps the native ISA flags and uses `-Og` for
+both the solver and packed tests. On this Ryzen, GCC 15.2 at `-O1`
+emitted an aligned 64-byte store to a misaligned ASan fake-stack slot.
+GCC and Clang passed at `-Og` with stack-use-after-return checks enabled.
+Clang also passed at `-O1`. The timed release binary uses unaligned stores.
+
 [Packed tests](packed_test.c) cover all 512³ lane triples, all 512 single-digit
 box patterns, projections, queue merging and both orientations of each
 pair of permutations. On AArch64 the tests also compare NEON with
 scalar propagation on 8,192 randomized states, checking for identical
-contradiction results or equality of every box and band. [Exact cover](test.c) checks
+contradiction results or equality of every box and band. On AVX-512
+they check all clue positions and digits, masked input and output
+boundaries, and 8,192 randomized comparisons of hints, selected bands
+and permutations against the scalar code. [Exact cover](test.c) checks
 both limits with and without witnesses, including contradictory, unique and
 multiple-solution cases. The profiler counts operations in a separate build
 and samples optimized code with SIGPROF. Inlining makes line attribution
 approximate.
 
-On p6, counting to two averaged 77.11 branches, 155.22 nodes and
+On the M3, counting to two on p6 averaged 77.11 branches, 155.22 nodes and
 2,136.46 box visits. Of those visits, 817.81 left the box unchanged.
 Box projection accounted for 36.8% of 3,569 samples and local singles
-for 25.0%. The profile uses the default Makefile flags and requests
+for 25.0%. On the Ryzen, the AVX-512 and scalar builds both averaged
+77.11 branches, 155.22 nodes and 2,133.29 box visits. Local singles took
+33.3% of 10,094 samples in the AVX-512 build, followed by band feedback
+at 24.3%. The profiler uses the default Makefile flags and requests
 witnesses at both limits. Use the benchmark runners for wall times.
 
 The event build records how many boxes changed in each completed
@@ -221,7 +259,7 @@ and repeat with p6 to check these figures.
 
 For a unique puzzle, the path to the solution is fixed once the splits
 are fixed. Trying the correct child first at every split would leave
-just that path. The following diagnostic counts work along the path
+just that path. The following M3 diagnostic counts work along the path
 without changing which child the solver actually tries.
 
 | First solution | All nodes | Path nodes | All box visits | Path visits |
@@ -246,7 +284,7 @@ more clue, and the next receives a locally legal wrong clue. Each mixed
 set has 1,536 unique, 256 multiple and 256 unsatisfiable puzzles.
 
 We froze a new mixed set and a related sample of 384 unique cases
-before testing the SIMD changes. [The selector](harden.c) takes the first
+before the AVX-512 experiments. [The selector](harden.c) takes the first
 384 unique puzzles and tries 4,096 random exchanges of one to three clues
 per puzzle. It accepts a swap if the puzzle stays unique and Tdoku needs
 at least as many guesses to count to two. The selected puzzles are still
@@ -260,32 +298,33 @@ the two builds for nine rounds with at least 2,048 solves per round.
 ```sh
 dir=engine/build
 td=$dir/tdoku
-cc -std=c17 -O3 -DHOLDOUT_SEED=0x613bd92fu engine/holdout.c engine/sudoku.c -o "$dir/gen"
+cc -std=c17 -O3 -DHOLDOUT_SEED=0xab512e31u engine/holdout.c engine/sudoku.c -o "$dir/gen"
 "$dir/gen" > "$dir/mixed"
 cc -std=c17 -O3 -I"$td/include" -c engine/harden.c -o "$dir/harden.o"
-c++ -O3 -flto "$dir/harden.o" "$td/td.o" "$td/util.o" -o "$dir/harden"
+"${CXX:-c++}" -O3 -flto "$dir/harden.o" "$td/td.o" "$td/util.o" -o "$dir/harden"
 "$dir/harden" < "$dir/mixed" > "$dir/selected"
 shasum -a 256 "$dir/mixed" "$dir/selected"
 make sanitize
 "$dir/sanitize" "$dir/mixed" "$dir/selected" data/tdoku/p6
-BASELINE=a9dcfaa make bench PUZZLES=data/tdoku/p6 CFLAGS="-O3 -march=native -flto"
+BASELINE=fbff060 make bench CC=gcc PUZZLES=data/tdoku/p6 CFLAGS="-O3 -march=native -flto"
 "$dir/bench" "$dir/mixed" "$dir/selected"
 ```
 
 | Input | SHA-256 |
 |---|---|
-| Mixed | `e98d7f53513339fabf9be9b45597b2bc952e48ef1791563abe99e99b8c020639` |
-| Tdoku-selected | `ab8d9605260bdc7d8a89f99923e66a8952dc95ecd43747ce8a1a43f288cc5fa1` |
+| Mixed | `7602bf2b356d5f310eccb85eaaeb8c8a9c1e232a738be4858598b2426aeb5603` |
+| Tdoku-selected | `13c15f54ce2e24ea355daa78da63f7fdfead6adb8c6c5a868d2ee4485f18d0b1` |
 
 Both generated sets agreed with independent exact cover and all
 external solvers at their supported limits, puzzle by puzzle.
-The medians below are in µs per puzzle on this M3. The first task
-returns a grid and the second counts without returning grids.
-The biggest improvement came on the mixed set. The small differences
-on the selected puzzles and on p6 are sensitive to run-to-run noise.
+The medians below are in µs per puzzle on the Ryzen. Both builds
+used GCC 15.2 with native LTO. The mixed and selected sets were held
+back from tuning. The p6 row is a development-set check with the same
+runner. The first task returns a grid and the second counts without
+returning grids.
 
 | Input | First, baseline | First, current | Count, baseline | Count, current |
 |---|---:|---:|---:|---:|
-| Mixed | 0.721 | 0.683 | 0.824 | 0.741 |
-| Tdoku-selected | 1.143 | 1.132 | 1.564 | 1.535 |
-| p6 | 11.877 | 11.857 | 27.348 | 26.962 |
+| Mixed | 0.948 | 0.828 | 1.020 | 0.895 |
+| Tdoku-selected | 1.708 | 1.471 | 2.270 | 2.006 |
+| p6 | 13.725 | 12.884 | 29.802 | 28.072 |

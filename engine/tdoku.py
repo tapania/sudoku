@@ -1,9 +1,11 @@
 """Reproduce the full single-threaded Tdoku comparison from the repository root."""
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import platform
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -62,13 +64,13 @@ def build_tdoku(flags):
         source(NEON, "sse2neon.h", BUILD / "include/sse2neon.h")
         (BUILD / "include/immintrin.h").write_text('#include "sse2neon.h"\n')
         simd = ["-D__SSSE3__", "-D__SSE4_1__", "-D__SSE4_2__", "-D__SSE2__"]
-    cxx = ["c++", "-std=c++17", *flags, "-DNDEBUG", "-Iinclude"]
-    cc = ["cc", "-std=c17", *flags]
+    cxx = [os.environ.get("CXX", "c++"), "-std=c++17", *flags, "-DNDEBUG", "-Iinclude"]
+    cc = [os.environ.get("CC", "cc"), "-std=c17", *flags]
     commands = [
         [*cxx, *simd, "-c", "src/solver_dpll_triad_simd.cc", "-o", "td.o"],
         [*cxx, "-c", "src/util.cc", "-o", "util.o"],
         [*cc, "-DUSE_TDOKU", "-Iinclude", "-c", "../../tdoku_bench.c", "-o", "runner.o"],
-        ["c++", *flags, "runner.o", "td.o", "util.o", "-o", "tdoku"],
+        [cxx[0], *flags, "runner.o", "td.o", "util.o", "-o", "tdoku"],
     ]
     for cmd in commands:
         subprocess.run(cmd, cwd=BUILD, check=True)
@@ -81,9 +83,16 @@ def build(baseline, native, paired=False):
         flags.append("-flto")
     if not paired:
         build_tdoku(flags)
+    compiler = os.environ.get("PACKED_CC", os.environ.get("CC", "cc"))
     for name, path in [("packed", Path("engine/sudoku.c")), ("before", baseline)]:
         if path:
-            subprocess.run(["cc", "-std=c17", *flags, path, "engine/tdoku_bench.c",
+            cc, extra = compiler, []
+            if name == "before":
+                # The fastest previous binary can require a different ISA
+                # or compiler. Leave the other solvers' flags untouched.
+                cc = os.environ.get("BASELINE_CC", compiler)
+                extra = shlex.split(os.environ.get("BASELINE_CFLAGS", ""))
+            subprocess.run([cc, "-std=c17", *flags, *extra, path, "engine/tdoku_bench.c",
                             "-o", BUILD / name], check=True)
     if native:
         subprocess.run(["sh", "engine/native.sh"], check=True, stdout=sys.stderr)
@@ -150,7 +159,8 @@ if __name__ == "__main__":
     parser.add_argument("--native", action="store_true", help="add pinned native Rust solvers and enable LTO")
     parser.add_argument("--rounds", default=1, type=int)
     parser.add_argument("--sets", type=int, nargs="+", choices=range(9), default=range(9))
-    parser.add_argument("--baseline", type=Path, help="previous sudoku.c with its headers nearby")
+    parser.add_argument("--baseline", type=Path,
+                        help="previous sudoku.c with its headers nearby (optional BASELINE_CC and BASELINE_CFLAGS)")
     parser.add_argument("--paired", action="store_true",
                         help="benchmark just the C solver and --baseline, both with native LTO")
     args = parser.parse_args()

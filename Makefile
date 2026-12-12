@@ -7,7 +7,7 @@ clean:
 	rm -rf engine/build
 
 ENGINE = engine/sudoku.c
-HEADERS = engine/sudoku.h engine/initial_neon.h engine/events.h engine/input.h
+HEADERS = engine/sudoku.h engine/avx512.h engine/initial_neon.h engine/events.h engine/input.h
 PUZZLES ?= data/te3.tsv
 LIMIT ?= 2
 SECONDS_TO_SAMPLE ?= 5
@@ -42,9 +42,14 @@ test: sudoku engine/build/test engine/build/packed-test
 	./sudoku --first data/te3.tsv >/dev/null
 	@printf 'bad\n' | ./sudoku 2>/dev/null; test $$? = 2
 
+# Keep the native SIMD path under test. GCC 15 at -O1 can emit aligned
+# AVX-512 stores to misaligned ASan fake-stack slots on x86-64.
+SANFLAGS = $(CFLAGS) -std=c17 -Og -g -DSUDOKU_SANITIZE -fsanitize=address,undefined -fno-sanitize-recover=all
 sanitize: | engine/build
-	$(CC) -std=c17 -O1 -g -DSUDOKU_SANITIZE -fsanitize=address,undefined -fno-sanitize-recover=all $(ENGINE) engine/test.c -o engine/build/sanitize
+	$(CC) $(SANFLAGS) $(ENGINE) engine/test.c -o engine/build/sanitize
 	engine/build/sanitize data/puzzles.tsv data/te3.tsv data/edges.tsv
+	$(CC) $(SANFLAGS) engine/packed_test.c -o engine/build/sanitize-packed
+	engine/build/sanitize-packed
 
 engine/build/scalar: engine/main.c $(ENGINE) $(HEADERS) | engine/build
 	$(CC) $(CFLAGS) -std=c17 -DSUDOKU_SCALAR $(ENGINE) $< -o $@
