@@ -1,7 +1,8 @@
 # Solver and benchmark guide
 
-The [main README](../README.md) contains the M3 MacBook Air comparison.
-[Raw timings](m3.csv) include every measured round for the published engines.
+The [overview](../README.md) summarizes the case for this solver.
+The [M3 MacBook Air results](benchmarks.md) include all tested engines,
+timings by dataset and links to the raw data.
 
 ## Reproduce the comparison
 
@@ -10,19 +11,26 @@ The first run downloads the corpus, the pinned solver sources and Cargo
 dependencies. Keep the computer on power and close other CPU-intensive jobs
 when possible. The full comparison can take over an hour.
 
+For the [direct comparison](benchmarks.md#direct-comparison-on-the-hard-sets)
+in the main README, run both hard sets. Use just `--sets 6` for a quick check.
+
 ```sh
-python3 engine/tdoku.py --prepare
-python3 engine/tdoku.py --native --rounds 3 > results.csv
+python3 engine/tdoku.py --native --rounds 5 --sets 5 6 > results.csv
 python3 engine/tdoku_report.py < results.csv
 ```
 
-For a quick check, add `--sets 6`. To reproduce the published tables
-without running any solvers, use `python3 engine/tdoku_report.py < engine/m3.csv`.
-The report checks record totals, timings and round coverage. It computes
-each engine's median elapsed seconds for each set and task, then sums those
-medians. Throughput divides the total number of records by that time. A
-weighted time uses the inverse ratio. Each column uses one fixed engine
-throughout the corpus.
+For a new full-corpus comparison in one session, use
+`python3 engine/tdoku.py --native --rounds 3 > results.csv`.
+The published full-corpus table combines two sessions as described below.
+To regenerate either table from the checked-in data, run
+
+```sh
+python3 engine/tdoku_report.py < engine/m3-hard.csv
+python3 engine/tdoku_report.py < engine/m3.csv
+```
+
+The report checks totals, timings and round coverage. Each throughput
+figure uses one fixed engine across all the sets in that run.
 
 The [driver](tdoku.py) verifies the archive SHA-256
 `9be0601c721ac4e702e3fe097576f025fcb99b216aabfe9dbea37cac43e6bc4f`
@@ -37,7 +45,7 @@ contain 81 digits or dots per record and one newline.
 |---|---|---|
 | Packed C | [sudoku.c](sudoku.c) | C17, native ARM64 |
 | FD Triad | [fastdoku](https://github.com/rocketbombs/fastdoku/tree/93250e411ae862cded2a21f8ebd397882485458b) | Native NEON |
-| FD JCZ | Same revision | Scalar JCZ |
+| FD JCZ | Same revision | [NEON band updates and grid extraction](https://github.com/rocketbombs/fastdoku/blob/93250e411ae862cded2a21f8ebd397882485458b/src/jcz.rs) |
 | FD Auto | Same revision | Upstream JCZ gate and guess budget, then Triad on deferral |
 | rust_sudoku | [sudoku](https://github.com/Emerentius/sudoku/tree/b3f8f46945fe3ac78e49d32162e8ef7ed12a99c6) | `unchecked_indexing` enabled |
 | RKCR7 | [autoresearch-sudoku](https://github.com/Rkcr7/autoresearch-sudoku/tree/6572d08a00a1fb6938b0cc493d22772f8f903fed) | Native Rust, first solution only |
@@ -49,9 +57,7 @@ ran alongside its baseline in the [paired run](paired.csv) below.
 The external rows come from the [pinned comparison](https://github.com/tapania/sudoku/blob/76b184d/engine/m3.csv)
 with that same baseline and [benchmark revision d640e39](https://github.com/tapania/sudoku/commit/d640e39).
 External set order was p4, p5, p1, p0, p2, p3, p6, p7, p8. Clock speed
-and other system activity can differ between sessions. For a direct
-comparison on the harder sets, see the [five-round run](m3-hard.csv)
-with all engines together (`--native --rounds 5 --sets 5 6`).
+and other system activity can differ between sessions.
 
 The machine ran macOS 26.5.2 on a 16 GB M3 MacBook Air. Apple Clang
 21 used `-O3 -march=native -flto`, plus `-DNDEBUG` for C++. Rust 1.93 used
@@ -87,9 +93,9 @@ of the p3 change is uncertain.
 
 ### What the clock covers
 
-* One engine runs at a time. The driver rotates the order between consecutive
-  blocks of up to 65,536 grids and reverses it between tasks and rounds.
-  Every solver processes the same grids in the same order.
+* One engine runs at a time. The driver varies engine order by task, round
+  and block of up to 65,536 grids. Every solver processes the same grids
+  in the same order.
 * The [C runner](tdoku_bench.c) warms each invocation with 64 calls and sums
   monotonic wall time for batches of up to 4,096. Input decoding, I/O and
   validation are outside the timer. API calls, initialization, propagation,
@@ -103,11 +109,14 @@ of the p3 change is uncertain.
 
 ## Solver design
 
-A digit in a band maps its three boxes to three distinct local rows.
-A stack gives the same constraint for columns. Each of six 64-bit words
-records the six possible permutations for all nine digits. Nine boxes
-store candidates in 10-bit lanes. The recursive state occupies 160 bytes
-on ARM64.
+A band is a horizontal group of three 3×3 boxes. The top band covers
+rows 1–3. Each digit occurs once per box and once per row. From left to
+right, the rows containing a given digit must therefore be a permutation
+of those three rows. There are six possibilities. A stack imposes the
+same constraint on columns. The solver uses one 64-bit word for each
+of the three bands and three stacks. Each word stores six 9-bit digit
+masks, one per permutation. Nine boxes store cell candidates in 10-bit
+lanes. The recursive state occupies 160 bytes on ARM64.
 
 Clues in a box contribute forbidden lines together. Propagation visits
 groups of three boxes that share neither a band nor a stack. Each changed
@@ -132,10 +141,12 @@ first. It counts supporting cells in the three affected boxes. These
 thresholds are empirical. The hints can change which witness appears
 first and never remove a solution.
 
-A permutation and its complement partition the solutions. Once all six
-domains are fixed, every digit has both coordinates in every box. If two
-digits are absent from the clues, exchanging them in a completed grid
-yields a second witness.
+At each split, one branch fixes a digit to one permutation. The other
+branch excludes it. These cases are disjoint and cover every solution.
+Once each digit has one permutation in each band and stack, it has both
+coordinates in every box. The solver checks that each cell has a single
+digit. If two digits are absent from the clues, swapping them in a
+completed grid gives a second valid solution.
 
 ## Verification and profiling
 
@@ -234,3 +245,9 @@ per-puzzle counts for all three generated sets.
 | Mixed 2 | 0.734 | 0.744 | 0.791 | 0.810 |
 | Tdoku-selected | 1.169 | 1.138 | 1.580 | 1.573 |
 | p6 | 14.765 | 12.098 | 27.864 | 27.499 |
+
+For a separate correctness check after the solver was frozen, we also
+ran the generator with `-DHOLDOUT_SEED=0xee14c390u`. All 2,048 cases
+agreed with exact cover and the external engines at their supported
+limits. This set contributed no timings to the comparison. Its SHA-256
+is `50b46caabb0a373d69f0b09bf99a30b6e4b65e6d8a59f256ec69074f608330a9`.
