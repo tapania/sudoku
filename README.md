@@ -1,7 +1,7 @@
 # A fast 9×9 Sudoku solver in C
 
 This single-threaded C17 solver is a **candidate for the state of the art
-on Apple silicon**. On an M3 MacBook Air, it was **2.35× to 2.74× as fast**
+on Apple silicon**. On an M3 MacBook Air, it was **2.37× to 2.82× as fast**
 as the best alternative tested for each task on two hard Sudoku sets.
 
 ## How fast is it?
@@ -17,13 +17,13 @@ The table shows median times per puzzle.
 
 | [Tdoku set](https://github.com/t-dillon/tdoku) | Task | This solver | Fastest alternative | Speedup |
 |---|---|---:|---|---:|
-| p5 · 48,766 puzzles | Find a solution | **8.21 µs** | 22.53 µs · fastdoku Triad | 2.74× |
-| p5 | Prove uniqueness | **16.49 µs** | 42.40 µs · fastdoku Triad | 2.57× |
-| p6 · 375 puzzles | Find a solution | **13.26 µs** | 32.42 µs · rust_sudoku | 2.45× |
-| p6 | Prove uniqueness | **28.99 µs** | 68.10 µs · fastdoku Triad | 2.35× |
+| p5 · 48,766 puzzles | Find a solution | **8.12 µs** | 22.89 µs · fastdoku Triad | 2.82× |
+| p5 | Prove uniqueness | **16.40 µs** | 43.21 µs · fastdoku Triad | 2.63× |
+| p6 · 375 puzzles | Find a solution | **12.85 µs** | 32.02 µs · rust_sudoku | 2.49× |
+| p6 | Prove uniqueness | **28.29 µs** | 67.05 µs · fastdoku Triad | 2.37× |
 
-Across all nine Tdoku sets, it processed **259,061 puzzles/s** searching
-for one solution and **136,702 puzzles/s** classifying puzzles as having
+Across all nine Tdoku sets, it processed **256,407 puzzles/s** searching
+for one solution and **134,275 puzzles/s** classifying puzzles as having
 zero, one or multiple solutions. It agreed with Tdoku on all 3,845,135
 records for both tasks. Every returned first solution passed independent
 checks against the clues and Sudoku rules.
@@ -46,8 +46,11 @@ The solver tracks those choices for every digit, horizontally and
 vertically, in six 64-bit words. When a clue rules out a row assignment,
 it can also eliminate cells and narrow the column choices. If a guess
 is needed, the solver favors decisions that constrain both directions.
-Each search state, including candidates for all 81 cells, fits in 160
-bytes on ARM64.
+
+On Apple silicon, NEON instructions process three independent boxes at
+once while applying the clues. After a guess, fewer boxes usually need
+work. The solver updates them individually and keeps each recursive
+state, including all 81 cells, to 160 bytes.
 
 ## Try it
 

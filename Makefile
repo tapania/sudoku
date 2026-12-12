@@ -7,7 +7,7 @@ clean:
 	rm -rf engine/build
 
 ENGINE = engine/sudoku.c
-HEADERS = engine/sudoku.h engine/events.h engine/input.h
+HEADERS = engine/sudoku.h engine/initial_neon.h engine/events.h engine/input.h
 PUZZLES ?= data/te3.tsv
 LIMIT ?= 2
 SECONDS_TO_SAMPLE ?= 5
@@ -46,6 +46,12 @@ sanitize: | engine/build
 	$(CC) -std=c17 -O1 -g -DSUDOKU_SANITIZE -fsanitize=address,undefined -fno-sanitize-recover=all $(ENGINE) engine/test.c -o engine/build/sanitize
 	engine/build/sanitize data/puzzles.tsv data/te3.tsv data/edges.tsv
 
+engine/build/scalar: engine/main.c $(ENGINE) $(HEADERS) | engine/build
+	$(CC) $(CFLAGS) -std=c17 -DSUDOKU_SCALAR $(ENGINE) $< -o $@
+
+engine/build/scalar-events: engine/profile.c $(ENGINE) $(HEADERS) | engine/build
+	$(CC) $(CFLAGS) -std=c17 -DSUDOKU_SCALAR -DSUDOKU_EVENTS $(ENGINE) $< -o $@
+
 engine/build/closure: engine/main.c $(ENGINE) $(HEADERS) | engine/build
 	$(CC) $(CFLAGS) -std=c17 -DSUDOKU_CLOSURE $(ENGINE) $< -o $@
 
@@ -53,9 +59,10 @@ engine/build/closure-events: engine/profile.c $(ENGINE) $(HEADERS) | engine/buil
 	$(CC) $(CFLAGS) -std=c17 -DSUDOKU_CLOSURE -DSUDOKU_EVENTS $(ENGINE) $< -o $@
 
 .PHONY: ablate
-ablate: sudoku events engine/build/closure engine/build/closure-events
+ablate: engine/build/scalar engine/build/scalar-events engine/build/closure engine/build/closure-events
+	engine/build/scalar-events "$(PUZZLES)" "$(LIMIT)" 1
 	engine/build/closure-events "$(PUZZLES)" "$(LIMIT)" 1
-	python3 engine/ablate.py ./sudoku engine/build/closure "$(PUZZLES)" "$(LIMIT)"
+	python3 engine/ablate.py engine/build/scalar engine/build/closure "$(PUZZLES)" "$(LIMIT)"
 
 engine/build/packed-test: engine/packed_test.c $(ENGINE) $(HEADERS) | engine/build
 	$(CC) $(CFLAGS) -std=c17 $< -o $@

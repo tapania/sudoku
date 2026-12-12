@@ -60,7 +60,12 @@ static void test_queue(void) {
             for (unsigned j = 0; j < 3; j++) {
                 unsigned bit = 1u << g[j], updates = 0;
                 if (!(expected & bit)) continue;
+                State before = serial;
                 if (!visit(&serial, g[j], &updates)) abort();
+                unsigned h = g[j]/3, v = g[j]%3;
+                unsigned dirty = (before.band[h] != serial.band[h] ? 7u << (3*h) : 0) |
+                    (before.band[v+3] != serial.band[v+3] ? 73u << v : 0);
+                if (updates != dirty) abort();
                 expected = (expected & ~bit) | updates;
             }
             if (queue != expected ||
@@ -125,7 +130,64 @@ static void test_order(void) {
             }
 }
 
+#ifdef SUDOKU_NEON
+static unsigned random_bits(void) {
+    static uint32_t x = 0xc13e1775u;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    return x;
+}
+
+// Vary the candidates around a known completion. Include contradictory
+// boxes and random restrictions on both orientations of the bands.
+// Compare all 54 domains and 81 cells, even on unsolved fixed points.
+static void test_initial(void) {
+    for (unsigned trial=0; trial<8192; trial++) {
+        State s = {0};
+        InitialBoxes boxes;
+        for (unsigned r=0; r<3; r++)
+            for (unsigned j=3; j<12; j+=4) boxes.row[r][j] = FULL;
+        for (unsigned i=0; i<6; i++) {
+            s.band[i] = BOTH * FULL;
+            if (trial % 4 == 1) {
+                Triple f = random_bits() & random_bits() & random_bits() & FULL;
+                Triple r = random_bits() & random_bits() & random_bits() & FULL;
+                s.band[i] &= ~(f | ((Band)r << 30));
+            }
+        }
+        for (unsigned k=0; k<9; k++)
+            for (unsigned r=0; r<3; r++) {
+                Triple x = random_bits() & FULL;
+                if (trial & 2) x &= random_bits();
+                for (unsigned c=0; c<3; c++) {
+                    unsigned digit = (k/3 + 3*r + 3*(k%3) + c)%9;
+                    x |= 1u << (10*c + digit);
+                }
+                if (trial % 8 == 3 && k == trial%9) x &= ~ALL;
+                if (r == 0) x |= 0x80000000u;
+                boxes.row[r][initial_index(k)] = s.box[k].row[r] = x;
+            }
+        State vector = s;
+        int ok = initial_propagate(&vector, &boxes);
+        unsigned pending = 511;
+        int scalar_ok = 1;
+        while (pending && scalar_ok)
+            scalar_ok = visit_group(&s, &pending, 0,4,8) &&
+                        visit_group(&s, &pending, 1,5,6) &&
+                        visit_group(&s, &pending, 2,3,7);
+        if (ok != scalar_ok) abort();
+        if (ok && (memcmp(s.band, vector.band, sizeof s.band) ||
+                   memcmp(s.box, vector.box, sizeof s.box))) abort();
+    }
+}
+#endif
+
 int main(void) {
+#ifdef SUDOKU_NEON
+    test_initial();
+    puts("Passed 8192 NEON vs scalar propagation checks");
+#endif
     test_order();
     test_hints();
     test_queue();

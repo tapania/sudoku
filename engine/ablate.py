@@ -1,4 +1,4 @@
-"""Compare production and local-closure builds, including parsing and output."""
+"""Compare scalar one-pass and local-closure builds, including parsing and output."""
 import pathlib
 import statistics
 import subprocess

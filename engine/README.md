@@ -52,12 +52,13 @@ contain 81 digits or dots per record and one newline.
 | Tdoku | [Tdoku and data](https://github.com/t-dillon/tdoku/tree/af426180dc53aef89b82868e7b3fdfcf42165654) | C++17 DPLL Triad SIMD, SSE4.2 via [sse2neon](https://github.com/DLTcollab/sse2neon/tree/2272251cc3ad9cba8b8c47c4065811cfb396b802) |
 
 The [full comparison](m3.csv) combines two sessions on the same laptop.
-[Packed C at 975e12e](https://github.com/tapania/sudoku/commit/975e12e)
-ran alongside its baseline in the [paired run](paired.csv) below.
+Packed C ran alongside its baseline in the [paired run](paired.csv).
 The external rows come from the [pinned comparison](https://github.com/tapania/sudoku/blob/76b184d/engine/m3.csv)
-with that same baseline and [benchmark revision d640e39](https://github.com/tapania/sudoku/commit/d640e39).
-External set order was p4, p5, p1, p0, p2, p3, p6, p7, p8. Clock speed
-and other system activity can differ between sessions.
+with [benchmark revision d640e39](https://github.com/tapania/sudoku/commit/d640e39).
+Both sessions used the set order p4, p5, p1, p0, p2, p3, p6, p7, p8.
+Clock speed and system activity can differ between sessions. The
+[direct p5 and p6 comparison](m3-hard.csv) measures all current builds
+together in a third session.
 
 The machine ran macOS 26.5.2 on a 16 GB M3 MacBook Air. Apple Clang
 21 used `-O3 -march=native -flto`, plus `-DNDEBUG` for C++. Rust 1.93 used
@@ -70,26 +71,34 @@ Python and the C and C++ compilers.
 ### Compare two solver revisions
 
 The [paired measurements](paired.csv) use the same flags and runner for
-both C builds. The baseline at `76b184d` has the same solver source as
-Packed C in the external run. The driver alternates which build runs first
-by block, task and round. It checks every result against the other build.
+both C builds. The [baseline](https://github.com/tapania/sudoku/tree/a9dcfaa)
+predates the NEON initialization and scalar queue changes. The driver
+alternates which build runs first by block, task and round. It checks
+every result against the other build.
 
 ```sh
-BASELINE=76b184d sh engine/previous.sh
+BASELINE=a9dcfaa sh engine/previous.sh
 python3 engine/tdoku.py --paired --baseline engine/build/previous/sudoku.c \
-    --rounds 3 --sets 3 6 5 4 1 0 2 7 8 > engine/build/paired.csv
+    --rounds 3 --sets 4 5 1 0 2 3 6 7 8 > engine/build/paired.csv
 python3 engine/tdoku_report.py < engine/build/paired.csv
 ```
 
-The paired run measured 11.0% higher throughput for first solutions
-and 3.2% higher throughput for counting. The primary gains came from
-finding the first solution sooner. On p4, p5 and p6 this reduced time
-by 10.5%, 11.5% and 16.5% respectively. Counting still has to rule out
-every other solution on these unique puzzles. Its time fell by 3.3%,
-1.4% and 1.2%. On p0, p1 and p8 both tasks slowed by 0.3–1.4%.
-The three short p3 passes gave a 4.9% first-solution slowdown, while
-the nine-round in-memory check gave a 5.4% reduction. The direction
-of the p3 change is uncertain.
+Relative to the baseline in these same runs, throughput rose 1.3% for
+first solutions and 1.8% for counting. On p0, p1 and p2 the median time
+per puzzle fell 5.6–10.4%. On p8 it rose 0.5% for first solutions and
+0.2% for counting. Those increases are less than one nanosecond per grid.
+
+| Set | First solution, time saved | Count to two, time saved |
+|---|---:|---:|
+| p4 | 0.9% | 1.7% |
+| p5 | 2.2% | 0.9% |
+| p6 | 1.2% | 1.2% |
+
+These are ratios of median times. The new build finished ahead in
+all three rounds of both tasks on p4 and p5. A p6 first-solution pass
+lasted under 5 ms, and the two builds traded places in one round.
+The [nine-round check](#independent-checks) also found little change
+on p6. Compare builds within a session when interpreting small gains.
 
 ### What the clock covers
 
@@ -118,11 +127,39 @@ of the three bands and three stacks. Each word stores six 9-bit digit
 masks, one per permutation. Nine boxes store cell candidates in 10-bit
 lanes. The recursive state occupies 160 bytes on ARM64.
 
+[Tdoku](https://github.com/t-dillon/tdoku/blob/af426180dc53aef89b82868e7b3fdfcf42165654/src/solver_dpll_triad_simd.cc#L38-L61)
+also uses six configurations per digit and
+[branches on a configuration](https://github.com/t-dillon/tdoku/blob/af426180dc53aef89b82868e7b3fdfcf42165654/src/solver_dpll_triad_simd.cc#L540-L558).
+Here the 64-bit layout lets the solver update the nine digits together
+and use the same search code across architectures.
+
 Clues in a box contribute forbidden lines together. Propagation visits
 groups of three boxes that share neither a band nor a stack. Each changed
 box applies naked and hidden singles and updates both perpendicular
 permutation domains. Three digits confined to one local line fill its
-three cells.
+three cells. Each remaining line mask is a subset of its projection.
+Losing any projected bit rules out at least one permutation that
+supported it. Comparing these masks tells the solver which neighbors
+need revisiting before it finishes updating the 64-bit words.
+
+### Where NEON helps
+
+All nine boxes need a first visit. On AArch64, [initial propagation](initial_neon.h)
+uses three lanes of a four-lane vector to process independent boxes at
+once. Lane `i` holds the box in band `i` and stack `(i + g) mod 3` for
+group `g`. Rotating the permutation masks once on entry makes later
+shifts uniform across lanes. The fourth lane stays unconstrained.
+A lane whose projection did not change skips singles, even when a
+neighbor changes. This preserves the scalar fixed point.
+
+After initial propagation, the solver copies the candidates into the
+usual box layout. A guess typically changes only part of a group, so
+the recursive queue handles individual boxes. The temporary vector
+storage never enters a recursive copy. Build with `-DSUDOKU_SCALAR`
+to use this queue from the start. This is also the fallback on targets
+without AArch64 NEON and the required vector shuffle.
+
+### Choosing a split
 
 In an open position, the solver favors two-way choices within a band.
 If a digit occurs in several rows but at most once per column in a box,
@@ -158,17 +195,27 @@ make profile PUZZLES=data/tdoku/p6 LIMIT=2 SECONDS_TO_SAMPLE=10
 
 [Packed tests](packed_test.c) cover all 512³ lane triples, all 512 single-digit
 box patterns, projections, queue merging and both orientations of each
-pair of permutations. [Exact cover](test.c) checks
+pair of permutations. On AArch64 the tests also compare NEON with
+scalar propagation on 8,192 randomized states, checking for identical
+contradiction results or equality of every box and band. [Exact cover](test.c) checks
 both limits with and without witnesses, including contradictory, unique and
 multiple-solution cases. The profiler counts operations in a separate build
 and samples optimized code with SIGPROF. Inlining makes line attribution
 approximate.
 
 On p6, counting to two averaged 77.11 branches, 155.22 nodes and
-2,133.29 box visits. Of those visits, 814.64 left the box unchanged.
-Local singles and projection each accounted for about 25% of 1,421
-samples. This profile uses the default Makefile flags and requests
+2,136.46 box visits. Of those visits, 817.81 left the box unchanged.
+Box projection accounted for 36.8% of 3,569 samples and local singles
+for 25.0%. The profile uses the default Makefile flags and requests
 witnesses at both limits. Use the benchmark runners for wall times.
+
+The event build records how many boxes changed in each completed
+group, excluding groups with no changes and those cut short by a
+contradiction. Divide `THREE_CHANGED` by the sum of `ONE_CHANGED`,
+`TWO_CHANGED` and `THREE_CHANGED`. All three boxes changed in 68.0%
+of these groups on p0 and 9.8% on p6 at limit 2. On p6, just one box
+changed in 57.1% of them. Run `make events PUZZLES=data/tdoku/p0`
+and repeat with p6 to check these figures.
 
 ### What changing the order can save
 
@@ -179,8 +226,8 @@ without changing which child the solver actually tries.
 
 | First solution | All nodes | Path nodes | All box visits | Path visits |
 |---|---:|---:|---:|---:|
-| p5 | 41.98 | 6.98 | 606.60 | 107.41 |
-| p6 | 69.30 | 7.89 | 965.59 | 114.95 |
+| p5 | 41.98 | 6.98 | 609.90 | 110.72 |
+| p6 | 69.30 | 7.89 | 968.76 | 118.13 |
 
 To reproduce the diagnostic in a limit-1 event build, keep a second pair
 of node and visit counters. Save that pair just before the first recursive
@@ -198,13 +245,12 @@ uniqueness with independent exact cover. Every eighth puzzle loses one
 more clue, and the next receives a locally legal wrong clue. Each mixed
 set has 1,536 unique, 256 multiple and 256 unsatisfiable puzzles.
 
-The first mixed set and a related sample of 384 unique cases were frozen
-before the branch experiments. [The selector](harden.c) takes the first
+We froze a new mixed set and a related sample of 384 unique cases
+before testing the SIMD changes. [The selector](harden.c) takes the first
 384 unique puzzles and tries 4,096 random exchanges of one to three clues
 per puzzle. It accepts a swap if the puzzle stays unique and Tdoku needs
-at least as many guesses to count to two. These cases are much easier for
-Packed C than p6. The second mixed set was frozen before the last change
-to the child ordering rule. All three are now exposed.
+at least as many guesses to count to two. The selected puzzles are still
+much easier for Packed C than p6. Both sets are now exposed.
 
 After building the native engines as above, run these commands to recreate
 the inputs and compare to the baseline. The [small-set runner](bench.c)
@@ -214,40 +260,32 @@ the two builds for nine rounds with at least 2,048 solves per round.
 ```sh
 dir=engine/build
 td=$dir/tdoku
-cc -std=c17 -O3 -DHOLDOUT_SEED=0xf142c6a9u engine/holdout.c engine/sudoku.c -o "$dir/gen"
+cc -std=c17 -O3 -DHOLDOUT_SEED=0x613bd92fu engine/holdout.c engine/sudoku.c -o "$dir/gen"
 "$dir/gen" > "$dir/mixed"
-cc -std=c17 -O3 -DHOLDOUT_SEED=0xb345f283u engine/holdout.c engine/sudoku.c -o "$dir/gen"
-"$dir/gen" > "$dir/mixed2"
 cc -std=c17 -O3 -I"$td/include" -c engine/harden.c -o "$dir/harden.o"
 c++ -O3 -flto "$dir/harden.o" "$td/td.o" "$td/util.o" -o "$dir/harden"
 "$dir/harden" < "$dir/mixed" > "$dir/selected"
-shasum -a 256 "$dir/mixed" "$dir/mixed2" "$dir/selected"
+shasum -a 256 "$dir/mixed" "$dir/selected"
 make sanitize
-"$dir/sanitize" "$dir/selected" "$dir/mixed" "$dir/mixed2" data/tdoku/p6
-BASELINE=76b184d make bench PUZZLES=data/tdoku/p6 CFLAGS="-O3 -march=native -flto"
-"$dir/bench" "$dir/selected" "$dir/mixed" "$dir/mixed2"
+"$dir/sanitize" "$dir/mixed" "$dir/selected" data/tdoku/p6
+BASELINE=a9dcfaa make bench PUZZLES=data/tdoku/p6 CFLAGS="-O3 -march=native -flto"
+"$dir/bench" "$dir/mixed" "$dir/selected"
 ```
 
 | Input | SHA-256 |
 |---|---|
-| Mixed | `f1e2aabecaabbb71b0e90f241f57dfc12a5826385964bcb1e7e3caf2ff423bf3` |
-| Mixed 2 | `a8a5135c3a8d7a1e03b6924140b59c808d80663d8aa4d4d03e40c80b25ab3788` |
-| Tdoku-selected | `787e66195cae4cc90055002976f2d6aa80d07ddf738359bdc9a9359a315912a4` |
+| Mixed | `e98d7f53513339fabf9be9b45597b2bc952e48ef1791563abe99e99b8c020639` |
+| Tdoku-selected | `ab8d9605260bdc7d8a89f99923e66a8952dc95ecd43747ce8a1a43f288cc5fa1` |
 
-The table gives median µs per puzzle on this M3, including first-solution
-reconstruction and counting without grids. The mixed checks show a cost
-on easier inputs. Each supported external engine also agreed on the
-per-puzzle counts for all three generated sets.
+Both generated sets agreed with independent exact cover and all
+external solvers at their supported limits, puzzle by puzzle.
+The medians below are in µs per puzzle on this M3. The first task
+returns a grid and the second counts without returning grids.
+The biggest improvement came on the mixed set. The small differences
+on the selected puzzles and on p6 are sensitive to run-to-run noise.
 
 | Input | First, baseline | First, current | Count, baseline | Count, current |
 |---|---:|---:|---:|---:|
-| Mixed | 0.736 | 0.741 | 0.756 | 0.800 |
-| Mixed 2 | 0.734 | 0.744 | 0.791 | 0.810 |
-| Tdoku-selected | 1.169 | 1.138 | 1.580 | 1.573 |
-| p6 | 14.765 | 12.098 | 27.864 | 27.499 |
-
-For a separate correctness check after the solver was frozen, we also
-ran the generator with `-DHOLDOUT_SEED=0xee14c390u`. All 2,048 cases
-agreed with exact cover and the external engines at their supported
-limits. This set contributed no timings to the comparison. Its SHA-256
-is `50b46caabb0a373d69f0b09bf99a30b6e4b65e6d8a59f256ec69074f608330a9`.
+| Mixed | 0.721 | 0.683 | 0.824 | 0.741 |
+| Tdoku-selected | 1.143 | 1.132 | 1.564 | 1.535 |
+| p6 | 11.877 | 11.857 | 27.348 | 26.962 |

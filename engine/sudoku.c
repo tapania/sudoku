@@ -28,9 +28,9 @@ static inline Triple project(Band b, unsigned i) {
 }
 
 static inline Band lift(Triple x, unsigned i) {
-    if (i == 0) return BOTH * x;
     // The second copy supplies the wraparound bits for both rotations.
-    Band p = BOTH * x;
+    Band p = ((Band)x << 30) | x;
+    if (i == 0) return p;
     unsigned shift = i * 10;
     return ((p >> shift) & FULL) | ((p << shift) & ((Band)FULL << 30));
 }
@@ -116,14 +116,15 @@ static __attribute__((always_inline)) inline int visit(State *s, unsigned k, uns
     // @step Band feedback
     box->row[0] = a; box->row[1] = b; box->row[2] = c;
     Triple t = fold(a) | (fold(b)<<10) | (fold(c)<<20);
-    Band nh = h & lift(capacity(t),j), nv = v & lift(capacity(u),i);
-    // The projected masks often change independently. Store both and
-    // use conditional masks to schedule exactly the affected boxes.
-    if (nh != h) COUNT(BAND_UPDATES);
-    if (nv != v) COUNT(BAND_UPDATES);
-    s->band[i] = nh;
-    s->band[3+j] = nv;
-    *pending = (nh != h ? 7u << (3*i) : 0) | (nv != v ? 73u << j : 0);
+    Triple rh = capacity(t), cv = capacity(u);
+    // Each surviving line is a subset of its projection. Removing a
+    // projected bit eliminates at least one supporting permutation, so
+    // the queue can be computed without waiting for the two lifts.
+    if (rh != rows) COUNT(BAND_UPDATES);
+    if (cv != cols) COUNT(BAND_UPDATES);
+    s->band[i] = h & lift(rh,j);
+    s->band[3+j] = v & lift(cv,i);
+    *pending = (rh != rows ? 7u << (3*i) : 0) | (cv != cols ? 73u << j : 0);
     return 1;
 }
 
@@ -136,9 +137,15 @@ static __attribute__((always_inline)) inline int visit_group(
         State *s, unsigned *pending, unsigned a, unsigned b, unsigned c) {
     unsigned queue = *pending;
     unsigned ma = 0, mb = 0, mc = 0;
+#ifdef SUDOKU_EVENTS
+    uint64_t before = events[VISITS] - events[UNCHANGED];
+#endif
     if ((queue & (1u << a)) && !visit(s, a, &ma)) return 0;
     if ((queue & (1u << b)) && !visit(s, b, &mb)) return 0;
     if ((queue & (1u << c)) && !visit(s, c, &mc)) return 0;
+#ifdef SUDOKU_EVENTS
+    record_group(events[VISITS] - events[UNCHANGED] - before);
+#endif
     unsigned group = (1u << a) | (1u << b) | (1u << c);
     *pending = (queue & ~group) | ma | mb | mc;
     return 1;
@@ -318,6 +325,13 @@ static int search(State *s, unsigned pending, int limit, uint8_t *out) {
     return n + search(s, dirty, limit-n, out ? out+81*n : 0);
 }
 
+#if defined(__aarch64__) && defined(__ARM_NEON) && defined(__has_builtin)
+#if __has_builtin(__builtin_shufflevector) && !defined(SUDOKU_SCALAR) && !defined(SUDOKU_CLOSURE)
+#define SUDOKU_NEON
+#include "initial_neon.h"
+#endif
+#endif
+
 // @step Initialization
 int sudoku_solve(const uint8_t p[81], int limit, uint8_t *out) {
     if (limit != 1 && limit != 2) return -1;
@@ -327,6 +341,11 @@ int sudoku_solve(const uint8_t p[81], int limit, uint8_t *out) {
     if (invalid) return -1;
 
     State s;
+#ifdef SUDOKU_NEON
+    InitialBoxes boxes;
+    for (unsigned r=0; r<3; r++)
+        boxes.row[r][3] = boxes.row[r][7] = boxes.row[r][11] = FULL;
+#endif
     for (unsigned i=0; i<6; i++) s.band[i] = BOTH * FULL;
     // Aggregate the forbidden lines of all clues in a box. A clue in
     // line r rules out the other two lines, even for duplicate clues.
@@ -337,6 +356,7 @@ int sudoku_solve(const uint8_t p[81], int limit, uint8_t *out) {
     for (unsigned k=0; k<9; k++) {
         unsigned i = k/3, j = k%3;
         const uint8_t *q = p + 27*i + 3*j;
+        Box box;
         Triple rows = 0, cols = 0;
         for (unsigned r=0; r<3; r++) {
             Triple clues = 0;
@@ -345,12 +365,17 @@ int sudoku_solve(const uint8_t p[81], int limit, uint8_t *out) {
                 clues |= d << (10*c);
             }
             Triple flags = present(clues);
-            s.box[k].row[r] = clues | (FULL ^ (flags - (flags >> 9)));
+            box.row[r] = clues | (FULL ^ (flags - (flags >> 9)));
             cols |= clues;
             rows |= fold(clues) << (10*r);
         }
         // Force a first visit even for a fully clued box.
-        s.box[k].row[0] |= 0x80000000u;
+        box.row[0] |= 0x80000000u;
+#ifdef SUDOKU_NEON
+        for (unsigned r=0; r<3; r++) boxes.row[r][initial_index(k)] = box.row[r];
+#else
+        s.box[k] = box;
+#endif
         s.band[i] &= ~lift(other_lines(rows), j);
         s.band[3+j] &= ~lift(other_lines(cols), i);
     }
@@ -361,10 +386,21 @@ int sudoku_solve(const uint8_t p[81], int limit, uint8_t *out) {
     Band common = s.band[0] & s.band[1] & s.band[2];
     unsigned absent = common & (common >> 10) & ALL;
     unsigned rest = absent & (absent - 1);
+    unsigned pending = 511;
+#ifdef SUDOKU_NEON
+    // @step Initial propagation
+    if (!initial_propagate(&s, &boxes)) {
+        COUNT(NODES);
+        COUNT(CONTRADICTIONS);
+        return 0;
+    }
+    pending = 0;
+#endif
+    // @step Digit symmetry
     if (limit == 2 && rest) {
         // Swapping two absent digits preserves the clues. Establish
         // existence first, since the puzzle may still be inconsistent.
-        if (!search(&s, 511, 1, out)) return 0;
+        if (!search(&s, pending, 1, out)) return 0;
         if (out) {
             unsigned a = 1 + __builtin_ctz(absent), b = 1 + __builtin_ctz(rest);
             for (unsigned i = 0; i < 81; i++)
@@ -374,5 +410,5 @@ int sudoku_solve(const uint8_t p[81], int limit, uint8_t *out) {
         COUNT(SOLUTIONS);
         return 2;
     }
-    return search(&s, 511, limit, out);
+    return search(&s, pending, limit, out);
 }

@@ -4,11 +4,33 @@ The [archived research tree](https://github.com/tapania/sudoku/tree/a8afed6eb2f3
 contains the retired implementations, proofs and experiment logs.
 The [solver guide](engine/README.md) describes the current implementation.
 
+## Vectorizing the 9×9 solver on the M3
+
+Grouping three independent boxes works best at the start of a puzzle.
+The [NEON implementation](engine/initial_neon.h) keeps three rows of
+vectors during initial propagation, then restores the 160-byte scalar
+state for search. The scalar queue now compares the surviving line masks
+with their projections before lifting them back to permutations.
+
+* Keeping NEON through the search took 10–15% longer on p6 and samples
+  of p4 and p5, even after skipping unchanged groups. During p6 counting,
+  all three boxes changed in only about 10% of completed groups with
+  any change. Most had just one changed box.
+* Changing the recursive layout to separate row arrays, adding padding
+  or forcing 16-, 32- or 64-byte alignment gave no consistent advantage.
+  Apple Clang already used interleaved loads for branch hints and one
+  conditional branch for the three equality tests. Combining the tests
+  with XOR and OR made little difference.
+* Moving the entire visit out of line cost about 31% on p6. Moving
+  only the work after the unchanged check cost about 7%. Replacing
+  the three-way broadcast with shifts, removing the final singleton
+  check and changing CPU tuning flags gave no repeatable win. The
+  two-way broadcast in `lift` uses a shift and OR.
+
 ## Experiments that did not pay off
 
-* Suppressing self-rescheduling, checking projected masks before scheduling
-  and combining both capacity calculations in one word added work without
-  a consistent wall-time gain.
+* Suppressing self-rescheduling and combining both capacity calculations
+  in one word added work without a consistent wall-time gain.
 * Repeating singles to closure cost more than it saved. Dropping naked
   singles, hidden singles or line capacity increased search.
 * Choosing permutations that differ in the two tightest boxes often
